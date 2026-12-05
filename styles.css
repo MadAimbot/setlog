@@ -254,6 +254,60 @@ html, body {
   letter-spacing: 0.12em;
 }
 
+.auth-footnote {
+  margin: 14px 0 2px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-tertiary);
+}
+
+.room-toggle-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.room-chip-btn {
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room-chip-btn.selected {
+  border-color: var(--ios-yellow);
+  background: rgba(255, 214, 10, 0.18);
+  color: var(--ios-yellow);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-pill-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 0.5px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-pill-btn.accent {
+  border-color: rgba(255, 214, 10, 0.4);
+  background: rgba(255, 214, 10, 0.14);
+  color: var(--ios-yellow);
+}
+
 /* ==========================================================================
  * Main App Shell + iOS Sheet Push-Back Depth (Principle #12)
  * ========================================================================== */

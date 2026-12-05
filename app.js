@@ -321,55 +321,13 @@
   }
 
   /* =========================================================================
-   * Auth Screen (Register / Login with Fluid Segmented Control)
+   * Login-Only Auth Screen (Accounts created exclusively by Admin)
    * ========================================================================= */
   function setupAuthScreen() {
-    const segBar = el("authSegBar");
-    const glider = el("authSegGlider");
-
-    const moveAuthSeg = (idx) => {
-      const w = (segBar.clientWidth - 6) / 2;
-      glider.style.width = `${w}px`;
-      state.authSegSpring.onUpdate = (x) => {
-        glider.style.transform = `translate3d(${x}px, 0, 0)`;
-      };
-      state.authSegSpring.animateTo(idx * w);
-    };
-
-    segBar.querySelectorAll(".seg-btn").forEach((btn, idx) => {
-      btn.addEventListener("click", () => {
-        state.authMode = btn.dataset.mode;
-        segBar.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-        moveAuthSeg(idx);
-
-        const isReg = state.authMode === "register";
-        el("registerExtras").classList.toggle("hidden", !isReg);
-        el("authSubmitBtn").textContent = isReg ? "Account erstellen" : "Anmelden";
-        el("authFormError").classList.add("hidden");
-      });
-    });
-
-    // Color swatches for registration
-    const swRow = el("colorSwatchRow");
-    swRow.innerHTML = "";
-    CLOUD.palette.forEach((hex, idx) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "swatch-btn pressable" + (idx === 0 ? " selected" : "");
-      b.style.background = hex;
-      b.addEventListener("click", () => {
-        state.pickedColor = hex;
-        swRow.querySelectorAll(".swatch-btn").forEach((x) => x.classList.remove("selected"));
-        b.classList.add("selected");
-      });
-      swRow.appendChild(b);
-    });
-
     el("authForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = el("authNameInput").value.trim();
-      const pass = el("authPassInput").value;
-      const invite = el("authInviteInput").value.trim();
+      const pass = el("authPassInput").value.trim();
       const errEl = el("authFormError");
       const submitBtn = el("authSubmitBtn");
 
@@ -377,50 +335,20 @@
       submitBtn.disabled = true;
 
       try {
-        let res;
-        if (state.authMode === "register") {
-          res = await sbRpc("auth_register", {
-            p_display_name: name,
-            p_password: pass,
-            p_color: state.pickedColor,
-          });
-          state.token = res.token;
-          state.account = res.account;
-          state.groups = res.groups || [];
-          localStorage.setItem("setlog_token", state.token);
-
-          if (invite) {
-            try {
-              const joinRes = await sbRpc("group_join", { p_token: state.token, p_invite_code: invite });
-              state.groups = joinRes.groups || [];
-              selectGroup(joinRes.group.id);
-            } catch (joinErr) {
-              showToast(joinErr.message, 3600);
-            }
-          }
-        } else {
-          res = await sbRpc("auth_login", {
-            p_display_name: name,
-            p_password: pass,
-          });
-          state.token = res.token;
-          state.account = res.account;
-          state.groups = res.groups || [];
-          localStorage.setItem("setlog_token", state.token);
-        }
-
+        const res = await sbRpc("auth_login", {
+          p_display_name: name,
+          p_password: pass,
+        });
+        state.token = res.token;
+        state.account = res.account;
+        state.groups = res.groups || [];
+        localStorage.setItem("setlog_token", state.token);
         enterAppAfterAuth();
       } catch (err) {
-        errEl.textContent = err.message || "Anmeldung fehlgeschlagen.";
+        errEl.textContent = err.message || "Name oder Zugangs-Code stimmt nicht.";
         errEl.classList.remove("hidden");
       } finally {
         submitBtn.disabled = false;
-      }
-    });
-
-    window.addEventListener("resize", () => {
-      if (!el("authScreen").classList.contains("hidden")) {
-        moveAuthSeg(state.authMode === "register" ? 1 : 0);
       }
     });
   }
@@ -429,12 +357,6 @@
     stopCamera();
     el("app").classList.add("hidden");
     el("authScreen").classList.remove("hidden");
-    // Pre-fill invite code if shared via URL ?code=SL-...
-    const urlCode = new URLSearchParams(window.location.search).get("code");
-    if (urlCode) {
-      el("authInviteInput").value = urlCode.toUpperCase();
-      el("authSegBar").querySelector('[data-mode="register"]').click();
-    }
   }
 
   function selectGroup(groupId) {
@@ -486,6 +408,7 @@
    * Group Switcher, Join, Create & Account Sheets
    * ========================================================================= */
   function openGroupsSheet() {
+    const isAdmin = Boolean(state.account && state.account.is_admin);
     const rows = state.groups.length
       ? state.groups
           .map(
@@ -493,23 +416,24 @@
         <div class="list-row is-interactive pressable" data-gid="${g.id}">
           <div>
             <strong class="row-hour">${escapeHtml(g.name)}</strong>
-            <span class="cinema-meta">${g.member_count} Mitglieder · Code: ${escapeHtml(g.invite_code)}</span>
+            <span class="cinema-meta">${g.member_count} Mitglieder</span>
           </div>
           ${g.id === state.activeGroupId ? `<span class="camera-time-pill">Aktiv</span>` : `<span class="play-pill">Öffnen</span>`}
         </div>`
           )
           .join("")
-      : `<div class="list-row"><span class="empty-caption">Du bist noch in keiner Gruppe.</span></div>`;
+      : `<div class="list-row"><span class="empty-caption">Du wurdest noch keinem Raum zugeteilt.</span></div>`;
 
     openSheet(
       `
-      <span class="micro-label">DEINE GRUPPEN</span>
-      <h2 class="sheet-title">Gruppe wechseln</h2>
-      <p class="body-secondary">Jede Gruppe hat eigene Clips, eigene Filme und einen privaten Einladungs-Code.</p>
+      <span class="micro-label">DEINE RÄUME</span>
+      <h2 class="sheet-title">Raum wechseln</h2>
+      <p class="body-secondary">Jeder Raum hat komplett getrennte Clips, Tages- und Jahresfilme.</p>
       <div class="ios-grouped-list" style="margin-top:14px">${rows}</div>
       <div class="sheet-stack">
-        <button id="shJoinBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Mit Code beitreten</button>
-        <button id="shCreateBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Neue Gruppe erstellen</button>
+        ${isAdmin ? `<button id="shAdminBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Admin · Räume & Accounts</button>` : ""}
+        ${isAdmin ? `<button id="shCreateBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">+ Neuen Raum erstellen</button>` : ""}
+        <button id="shJoinBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Mit Raum-Code beitreten</button>
       </div>
     `,
       () => {
@@ -522,8 +446,261 @@
               await enterAppAfterAuth();
             });
           });
+        if (el("shAdminBtn")) el("shAdminBtn").addEventListener("click", openAdminPanelSheet);
+        if (el("shCreateBtn")) el("shCreateBtn").addEventListener("click", openCreateGroupSheet);
         el("shJoinBtn").addEventListener("click", openJoinGroupSheet);
-        el("shCreateBtn").addEventListener("click", openCreateGroupSheet);
+      }
+    );
+  }
+
+  /* =========================================================================
+   * Admin Panel (Only visible to Jonas: Create Rooms, Accounts, Assign, Reset)
+   * ========================================================================= */
+  async function openAdminPanelSheet() {
+    openSheet(`<span class="micro-label">ADMIN</span><h2 class="sheet-title">Lade Übersicht…</h2>`);
+    try {
+      const overview = await sbRpc("admin_list_overview", { p_token: state.token });
+      const accounts = overview.accounts || [];
+      const groups = overview.groups || [];
+      const groupMap = Object.fromEntries(groups.map((g) => [g.id, g.name]));
+
+      const accRows = accounts
+        .map((a) => {
+          const roomNames = (a.group_ids || []).map((gid) => groupMap[gid]).filter(Boolean);
+          return `
+          <div class="list-row">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="avatar-dot" style="background:${escapeHtml(a.color)}"></span>
+                <strong>${escapeHtml(a.display_name)}</strong>
+                ${a.is_admin ? `<span class="camera-time-pill">Admin</span>` : ""}
+              </div>
+              <span class="cinema-meta">${roomNames.length ? escapeHtml(roomNames.join(" · ")) : "Kein Raum"}</span>
+            </div>
+            <div class="row-actions">
+              <button class="mini-pill-btn pressable" data-assign-id="${a.id}" type="button">Räume</button>
+              ${!a.is_admin ? `<button class="mini-pill-btn accent pressable" data-reset-id="${a.id}" type="button">Code neu</button>` : ""}
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      openSheet(
+        `
+        <span class="micro-label">ADMIN-ZENTRALE</span>
+        <h2 class="sheet-title">Räume & Accounts</h2>
+        <p class="body-secondary">Lege neue Accounts an, teile Räume zu oder stell vergessene Codes neu aus.</p>
+
+        <div class="sheet-stack" style="margin-top:12px;margin-bottom:14px">
+          <button id="admNewAccBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">+ Neuen Freund anlegen</button>
+          <button id="admNewRoomBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">+ Neuen Raum erstellen</button>
+        </div>
+
+        <span class="field-caption">ALLE ACCOUNTS (${accounts.length})</span>
+        <div class="ios-grouped-list">${accRows}</div>
+      `,
+        () => {
+          el("admNewAccBtn").addEventListener("click", () => openAdminCreateAccountSheet(groups));
+          el("admNewRoomBtn").addEventListener("click", openCreateGroupSheet);
+
+          el("sheetContent")
+            .querySelectorAll("[data-assign-id]")
+            .forEach((btn) => {
+              const acc = accounts.find((x) => x.id === btn.dataset.assignId);
+              btn.addEventListener("click", () => openAdminAssignRoomsSheet(acc, groups));
+            });
+
+          el("sheetContent")
+            .querySelectorAll("[data-reset-id]")
+            .forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                btn.disabled = true;
+                try {
+                  const res = await sbRpc("admin_reset_code", {
+                    p_token: state.token,
+                    p_account_id: btn.dataset.resetId,
+                  });
+                  openGeneratedCodeSheet(res.display_name, res.access_code, "Neuer Zugangs-Code");
+                } catch (e) {
+                  showToast(e.message, 3600);
+                  btn.disabled = false;
+                }
+              });
+            });
+        }
+      );
+    } catch (e) {
+      closeSheet();
+      showToast(e.message, 3600);
+    }
+  }
+
+  function openAdminCreateAccountSheet(groups) {
+    let pickedColor = CLOUD.palette[0];
+    const selectedRooms = new Set(state.activeGroupId ? [state.activeGroupId] : groups[0] ? [groups[0].id] : []);
+
+    const swatches = CLOUD.palette
+      .map(
+        (hex, i) =>
+          `<button type="button" class="swatch-btn pressable ${i === 0 ? "selected" : ""}" data-hex="${hex}" style="background:${hex}"></button>`
+      )
+      .join("");
+
+    const roomChips = groups
+      .map(
+        (g) =>
+          `<button type="button" class="room-chip-btn pressable ${selectedRooms.has(g.id) ? "selected" : ""}" data-rid="${g.id}">${escapeHtml(g.name)}</button>`
+      )
+      .join("");
+
+    openSheet(
+      `
+      <span class="micro-label">ADMIN · NEUER ACCOUNT</span>
+      <h2 class="sheet-title">Freund anlegen</h2>
+      <p class="body-secondary">Erzeugt automatisch einen persönlichen Zugangs-Code zum Weitergeben.</p>
+
+      <label class="field-caption" for="admAccName">VORNAME</label>
+      <input id="admAccName" class="ios-input" type="text" maxlength="24" placeholder="z. B. Lukas" />
+
+      <span class="field-caption">FARBE</span>
+      <div id="admSwatches" class="swatch-row">${swatches}</div>
+
+      <span class="field-caption">RÄUME ZUTEILEN</span>
+      <div id="admRoomChips" class="room-toggle-grid">${roomChips}</div>
+
+      <p id="admAccErr" class="form-error hidden"></p>
+      <div class="sheet-stack">
+        <button id="admSaveAccBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Account & Code erstellen</button>
+        <button id="admBackBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Zurück</button>
+      </div>
+    `,
+      () => {
+        el("admAccName").focus();
+        el("admSwatches")
+          .querySelectorAll("[data-hex]")
+          .forEach((b) => {
+            b.addEventListener("click", () => {
+              pickedColor = b.dataset.hex;
+              el("admSwatches").querySelectorAll(".swatch-btn").forEach((x) => x.classList.remove("selected"));
+              b.classList.add("selected");
+            });
+          });
+        el("admRoomChips")
+          .querySelectorAll("[data-rid]")
+          .forEach((b) => {
+            b.addEventListener("click", () => {
+              const id = b.dataset.rid;
+              if (selectedRooms.has(id)) selectedRooms.delete(id);
+              else selectedRooms.add(id);
+              b.classList.toggle("selected", selectedRooms.has(id));
+            });
+          });
+        el("admBackBtn").addEventListener("click", openAdminPanelSheet);
+        el("admSaveAccBtn").addEventListener("click", async () => {
+          const name = el("admAccName").value.trim();
+          const err = el("admAccErr");
+          err.classList.add("hidden");
+          try {
+            const res = await sbRpc("admin_create_account", {
+              p_token: state.token,
+              p_display_name: name,
+              p_color: pickedColor,
+              p_group_ids: Array.from(selectedRooms),
+            });
+            openGeneratedCodeSheet(res.account.display_name, res.access_code, "Account erstellt");
+            refreshGroupState();
+          } catch (e) {
+            err.textContent = e.message;
+            err.classList.remove("hidden");
+          }
+        });
+      }
+    );
+  }
+
+  function openAdminAssignRoomsSheet(acc, groups) {
+    const selectedRooms = new Set(acc.group_ids || []);
+    const roomChips = groups
+      .map(
+        (g) =>
+          `<button type="button" class="room-chip-btn pressable ${selectedRooms.has(g.id) ? "selected" : ""}" data-rid="${g.id}">${escapeHtml(g.name)}</button>`
+      )
+      .join("");
+
+    openSheet(
+      `
+      <span class="micro-label">RÄUME ZUTEILEN</span>
+      <h2 class="sheet-title">${escapeHtml(acc.display_name)}</h2>
+      <p class="body-secondary">Tippe an, welche Räume ${escapeHtml(acc.display_name)} sehen und nutzen darf.</p>
+      <div id="assignRoomChips" class="room-toggle-grid" style="margin-top:14px">${roomChips}</div>
+      <div class="sheet-stack">
+        <button id="saveAssignBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Zuordnung speichern</button>
+        <button id="backAssignBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Zurück</button>
+      </div>
+    `,
+      () => {
+        el("assignRoomChips")
+          .querySelectorAll("[data-rid]")
+          .forEach((b) => {
+            b.addEventListener("click", () => {
+              const id = b.dataset.rid;
+              if (selectedRooms.has(id)) selectedRooms.delete(id);
+              else selectedRooms.add(id);
+              b.classList.toggle("selected", selectedRooms.has(id));
+            });
+          });
+        el("backAssignBtn").addEventListener("click", openAdminPanelSheet);
+        el("saveAssignBtn").addEventListener("click", async () => {
+          try {
+            await sbRpc("admin_set_member_groups", {
+              p_token: state.token,
+              p_account_id: acc.id,
+              p_group_ids: Array.from(selectedRooms),
+            });
+            showToast(`Räume für ${acc.display_name} gespeichert ✓`);
+            openAdminPanelSheet();
+            refreshGroupState();
+          } catch (e) {
+            showToast(e.message, 3600);
+          }
+        });
+      }
+    );
+  }
+
+  function openGeneratedCodeSheet(displayName, accessCode, headline) {
+    const appUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareMsg = `Deine Setlog-Zugangsdaten:\nLink: ${appUrl}\nName: ${displayName}\nCode: ${accessCode}`;
+
+    openSheet(
+      `
+      <span class="micro-label">ZUGANGSDATEN</span>
+      <h2 class="sheet-title">${escapeHtml(headline)}</h2>
+      <p class="body-secondary">Schick diese Daten direkt an <strong>${escapeHtml(displayName)}</strong> (der Code wird verschlüsselt gespeichert).</p>
+      <div class="invite-code-box">
+        <span class="micro-label">${escapeHtml(displayName.toUpperCase())}</span>
+        <span class="invite-code-digits">${escapeHtml(accessCode)}</span>
+      </div>
+      <div class="sheet-stack">
+        <button id="shareCredsBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Per WhatsApp / iMessage teilen</button>
+        <button id="copyCredsBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Daten kopieren</button>
+        <button id="doneCredsBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Zurück zur Übersicht</button>
+      </div>
+    `,
+      () => {
+        el("copyCredsBtn").addEventListener("click", async () => {
+          await navigator.clipboard?.writeText(shareMsg).catch(() => {});
+          showToast("Zugangsdaten kopiert ✓");
+        });
+        el("shareCredsBtn").addEventListener("click", async () => {
+          if (navigator.share) {
+            await navigator.share({ title: `Setlog für ${displayName}`, text: shareMsg }).catch(() => {});
+          } else {
+            await navigator.clipboard?.writeText(shareMsg).catch(() => {});
+            showToast("Zugangsdaten kopiert ✓");
+          }
+        });
+        el("doneCredsBtn").addEventListener("click", openAdminPanelSheet);
       }
     );
   }
@@ -583,12 +760,12 @@
           const err = el("createErr");
           err.classList.add("hidden");
           try {
-            const res = await sbRpc("group_create", { p_token: state.token, p_name: name });
+            const res = await sbRpc("admin_create_group", { p_token: state.token, p_name: name });
             state.groups = res.groups || state.groups;
             selectGroup(res.group.id);
             closeSheet();
             await enterAppAfterAuth();
-            setTimeout(() => openInviteCodeSheet(res.group), 260);
+            showToast(`Raum „${res.group.name}“ erstellt ✓`);
           } catch (e) {
             err.textContent = e.message;
             err.classList.remove("hidden");
@@ -637,33 +814,25 @@
 
   function openAccountSheet() {
     const g = state.activeGroupMeta;
+    const isAdmin = Boolean(state.account && state.account.is_admin);
     openSheet(
       `
-      <span class="micro-label">DEIN ACCOUNT</span>
+      <span class="micro-label">${isAdmin ? "ADMIN-ACCOUNT" : "DEIN ACCOUNT"}</span>
       <h2 class="sheet-title" style="display:flex;align-items:center;gap:10px">
         <span class="avatar-dot" style="width:14px;height:14px;background:${escapeHtml(state.account.color)}"></span>
         ${escapeHtml(state.account.display_name)}
       </h2>
       <p class="body-secondary">Nur du kannst unter diesem Account Clips posten.</p>
 
-      ${
-        g
-          ? `<div class="invite-code-box">
-               <span class="micro-label">CODE FÜR ${escapeHtml(g.name)}</span>
-               <span class="invite-code-digits">${escapeHtml(g.invite_code)}</span>
-             </div>`
-          : ""
-      }
-
       <div class="sheet-stack">
-        ${g ? `<button id="accInviteBtn" class="apple-btn apple-btn-light pressable full-width" type="button">Freunde einladen</button>` : ""}
+        ${isAdmin ? `<button id="accAdminBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Admin · Räume & Accounts</button>` : ""}
+        ${g && isAdmin ? `<button id="accInviteBtn" class="apple-btn apple-btn-light pressable full-width" type="button">Raum-Code anzeigen</button>` : ""}
         <button id="accLogoutBtn" class="apple-btn apple-btn-danger pressable full-width" type="button">Abmelden</button>
       </div>
     `,
       () => {
-        if (el("accInviteBtn")) {
-          el("accInviteBtn").addEventListener("click", () => openInviteCodeSheet(g));
-        }
+        if (el("accAdminBtn")) el("accAdminBtn").addEventListener("click", openAdminPanelSheet);
+        if (el("accInviteBtn")) el("accInviteBtn").addEventListener("click", () => openInviteCodeSheet(g));
         el("accLogoutBtn").addEventListener("click", async () => {
           await sbRpc("auth_logout", { p_token: state.token }).catch(() => {});
           localStorage.removeItem("setlog_token");
