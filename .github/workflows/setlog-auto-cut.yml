@@ -1,0 +1,56 @@
+name: Setlog Auto-Cut
+
+on:
+  schedule:
+    # Prüft alle 15 Minuten: schneidet sofort, wenn alle gepostet haben oder ein Fenster (15/19/23 Uhr) endet
+    - cron: "*/15 * * * *"
+    # Am 31. Dezember um 23:30 Uhr MEZ (22:30 UTC) automatisch den Jahresfilm für jeden Raum schneiden
+    - cron: "30 22 31 12 *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Sofort schneiden (auch wenn noch nicht alle gepostet haben)"
+        required: false
+        default: "false"
+      yearly:
+        description: "Zusätzlich den Jahresfilm bauen"
+        required: false
+        default: "false"
+
+concurrency:
+  group: setlog-auto-cut
+  cancel-in-progress: false
+
+jobs:
+  cut-movies:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install --quiet pillow
+
+      - name: Run Setlog Auto-Cut Worker
+        env:
+          SETLOG_SUPABASE_URL: "https://rzmmzsrabwoejaxmwvtl.supabase.co"
+          SETLOG_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6bW16c3JhYndvZWpheG13dnRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODk2MDksImV4cCI6MjExMjA2NTYwOX0.VGjus-aa3yVP4kKpcXBywdsv0suzQifg-VEQ7sgLDOw"
+          SETLOG_SYNC_SECRET: ${{ secrets.SETLOG_SYNC_SECRET }}
+          SETLOG_BUCKET: "setlog"
+        run: |
+          FLAGS=""
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            FLAGS="$FLAGS --force"
+          fi
+          if [ "${{ github.event.inputs.yearly }}" = "true" ] || [ "${{ github.event.schedule }}" = "30 22 31 12 *" ]; then
+            FLAGS="$FLAGS --yearly"
+          fi
+          python worker/engine/cloud_worker.py $FLAGS

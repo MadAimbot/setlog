@@ -1,0 +1,11 @@
+{
+  "app_name": "Setlog",
+  "clip_duration_seconds": 5,
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "archive_height": 720,
+    "yearly_slice_seconds": 2.0
+  }
+}

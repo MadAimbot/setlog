@@ -442,7 +442,7 @@
         selector: '#tabBar [data-index="2"]',
         radius: "999px",
         title: "Tages- & Jahresfilm",
-        body: "Hier landet jeden Abend euer Split-Screen-Tagesfilm (verschwindet automatisch um 00:00 Uhr) – und am Ende des Jahres euer automatischer Jahresrückblick.",
+        body: "Hier landet automatisch euer Split-Screen-Tagesfilm (bleibt sichtbar, bis der nächste Film fertig ist) – und am Jahresende euer Jahresrückblick.",
       },
       {
         tab: ["viewCamera", 0],
@@ -1346,7 +1346,7 @@
     }
 
     if (!movies.daily.length) {
-      dailyList.innerHTML = `<div class="list-row"><span class="empty-caption">Für heute liegt noch kein Tagesfilm vor (wird abends geschnitten und um 00:00 Uhr automatisch zurückgesetzt).</span></div>`;
+      dailyList.innerHTML = `<div class="list-row"><span class="empty-caption">Noch kein Tagesfilm vorhanden – wird automatisch geschnitten, sobald alle gepostet haben oder ein Fenster endet.</span></div>`;
     } else {
       movies.daily.forEach((m) => {
         const item = document.createElement("div");
