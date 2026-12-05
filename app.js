@@ -398,10 +398,99 @@
     } else {
       selectGroup("");
       el("activeGroupName").textContent = "Keine Gruppe";
+      el("noGroupStage").classList.add("hidden");
       el("noGroupStage").classList.remove("hidden");
       el("mainStage").classList.add("hidden");
       el("tabBar").classList.add("hidden");
     }
+
+    // Erststart-Tutorial beim allerersten Login dieses Accounts anzeigen
+    const tutKey = `setlog_tutorial_v1_${state.account.id}`;
+    if (!localStorage.getItem(tutKey)) {
+      setTimeout(() => openTutorialSheet(0), 260);
+    }
+  }
+
+  /* =========================================================================
+   * First-Time Onboarding Tutorial (Apple Sheet Walkthrough)
+   * ========================================================================= */
+  function openTutorialSheet(stepIdx = 0) {
+    const slides = [
+      {
+        icon: "🎬",
+        kicker: "SCHRITT 1 VON 3",
+        title: "3× am Tag 5 Sekunden",
+        lead: "Euer Tag ist in drei entspannte 3-Stunden-Fenster aufgeteilt – passend zu Schule und Wochenende.",
+        bullets: [
+          "<strong>Mittags:</strong> 12:00 – 15:00 Uhr",
+          "<strong>Nachmittags:</strong> 16:00 – 19:00 Uhr",
+          "<strong>Abends:</strong> 20:00 – 23:00 Uhr · Pro Fenster hast du genau <strong>1 ungeschnittenen Clip</strong>.",
+        ],
+      },
+      {
+        icon: "🎞️",
+        kicker: "SCHRITT 2 VON 3",
+        title: "Euer Tages- & Jahresfilm",
+        lead: "Im Tab „Slots“ siehst du, wer schon gepostet hat – die Clips bleiben bis zum Schnitt geheim.",
+        bullets: [
+          "<strong>Tagesfilm:</strong> Alle aus demselben Fenster laufen gleichzeitig im Split-Screen.",
+          "<strong>Jahresfilm:</strong> Die besten Momente jedes Tages werden automatisch zu eurem Jahresrückblick geschnitten.",
+        ],
+      },
+      {
+        icon: "📱",
+        kicker: "SCHRITT 3 VON 3",
+        title: "Wie eine echte App nutzen",
+        lead: "So fühlt sich Setlog auf deinem Handy wie eine native App an.",
+        bullets: [
+          "<strong>iPhone-Tipp:</strong> In Safari unten auf <strong>Teilen → „Zum Home-Bildschirm“</strong> tippen.",
+          "<strong>Räume wechseln:</strong> Oben links über den Raumnamen springst du zwischen deinen Gruppen hin und her.",
+        ],
+      },
+    ];
+
+    const s = slides[stepIdx] || slides[0];
+    const isLast = stepIdx === slides.length - 1;
+    const dotsHtml = slides
+      .map((_, i) => `<span class="tut-dot ${i === stepIdx ? "active" : ""}"></span>`)
+      .join("");
+
+    const markDoneAndClose = () => {
+      if (state.account && state.account.id) {
+        localStorage.setItem(`setlog_tutorial_v1_${state.account.id}`, "1");
+      }
+      closeSheet();
+    };
+
+    openSheet(
+      `
+      <div class="tut-slide">
+        <div class="tut-icon-circle">${s.icon}</div>
+        <span class="micro-label">${s.kicker}</span>
+        <h2 class="sheet-title">${s.title}</h2>
+        <p class="body-secondary">${s.lead}</p>
+        <div class="tut-bullets">
+          ${s.bullets.map((b) => `<div>${b}</div>`).join("")}
+        </div>
+        <div class="tut-dots">${dotsHtml}</div>
+      </div>
+      <div class="sheet-stack">
+        <button id="tutNextBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">
+          ${isLast ? "Alles klar, los geht's!" : "Weiter"}
+        </button>
+        ${!isLast ? `<button id="tutSkipBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Überspringen</button>` : ""}
+      </div>
+    `,
+      () => {
+        el("tutNextBtn").addEventListener("click", () => {
+          if (isLast) markDoneAndClose();
+          else openTutorialSheet(stepIdx + 1);
+        });
+        if (el("tutSkipBtn")) {
+          el("tutSkipBtn").addEventListener("click", markDoneAndClose);
+        }
+      }
+    );
   }
 
   /* =========================================================================
@@ -827,12 +916,14 @@
       <div class="sheet-stack">
         ${isAdmin ? `<button id="accAdminBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Admin · Räume & Accounts</button>` : ""}
         ${g && isAdmin ? `<button id="accInviteBtn" class="apple-btn apple-btn-light pressable full-width" type="button">Raum-Code anzeigen</button>` : ""}
+        <button id="accTutorialBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Kurze Anleitung ansehen</button>
         <button id="accLogoutBtn" class="apple-btn apple-btn-danger pressable full-width" type="button">Abmelden</button>
       </div>
     `,
       () => {
         if (el("accAdminBtn")) el("accAdminBtn").addEventListener("click", openAdminPanelSheet);
         if (el("accInviteBtn")) el("accInviteBtn").addEventListener("click", () => openInviteCodeSheet(g));
+        el("accTutorialBtn").addEventListener("click", () => openTutorialSheet(0));
         el("accLogoutBtn").addEventListener("click", async () => {
           await sbRpc("auth_logout", { p_token: state.token }).catch(() => {});
           localStorage.removeItem("setlog_token");
