@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>Setlog</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Floating Translucent Header -->
+    <header class="top-chrome material-thin">
+      <div class="brand-cluster">
+        <span id="liveDot" class="live-led"></span>
+        <span class="brand-wordmark">Setlog</span>
+        <span id="currentSlotBadge" class="camera-time-pill">--</span>
+      </div>
+      <button id="switchUserBtn" class="profile-pill pressable" type="button" title="Person wechseln">
+        <span id="userColorDot" class="avatar-dot"></span>
+        <span id="userNameLabel">Wählen</span>
+      </button>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- VIEW 1: KAMERA -->
+      <section id="viewCamera" class="view is-active" aria-label="Kamera">
+        <div class="viewfinder-card">
+          <video id="liveVideo" class="vf-video mirrored" autoplay playsinline muted></video>
+          <video id="previewVideo" class="vf-video hidden" playsinline loop></video>
+
+          <!-- Top HUD inside Viewfinder -->
+          <div class="vf-hud-top">
+            <div id="slotStatusBanner" class="hud-capsule material-hud">
+              Bereit für deinen 5s-Moment
+            </div>
+          </div>
+
+          <!-- Recording Timer Pill -->
+          <div id="countdownBadge" class="rec-timer-pill hidden">00:05,0</div>
+
+          <!-- Locked / Window Closed Overlay -->
+          <div id="slotLockedCard" class="locked-overlay hidden">
+            <div class="locked-glass material-thick">
+              <div id="lockIconBadge" class="check-circle">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <h2 id="lockedHeadline" class="locked-title">Im Kasten</h2>
+              <p id="lockedSubtext" class="locked-sub">Pro Zeitfenster gibt es genau einen ungeschnittenen Clip.</p>
+              <div class="next-slot-box">
+                <span id="nextSlotCaption" class="micro-label">NÄCHSTES FENSTER IN</span>
+                <span id="nextHourCountdown" class="countdown-digits">--:--:--</span>
+              </div>
+              <button id="goToMoviesFromLockBtn" class="apple-btn apple-btn-light pressable full-width" type="button">
+                Zu den Filmen
+              </button>
+            </div>
+          </div>
+
+          <!-- Camera Fallback -->
+          <div id="cameraFallbackBox" class="fallback-card hidden">
+            <div class="fallback-inner material-thick">
+              <span class="micro-label">KAMERA-ZUGRIFF</span>
+              <h3>Systemkamera nutzen</h3>
+              <p>Nimm deinen 5-Sekunden-Moment für das aktuelle Zeitfenster direkt auf.</p>
+              <label class="apple-btn apple-btn-yellow pressable full-width">
+                Clip aufnehmen
+                <input id="fallbackFileInput" type="file" accept="video/*" capture="environment" hidden />
+              </label>
+            </div>
+          </div>
+
+          <!-- Bottom Camera Controls -->
+          <div id="liveControls" class="vf-controls-bar">
+            <label class="round-control material-hud pressable" title="Video auswählen">
+              <input id="quickFileInput" type="file" accept="video/*" hidden />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="M21 15l-5-5L5 21"/>
+              </svg>
+            </label>
+
+            <button id="shutterBtn" class="ios-shutter pressable" type="button" aria-label="5 Sekunden aufnehmen">
+              <svg class="shutter-svg" viewBox="0 0 88 88">
+                <circle class="shutter-track" cx="44" cy="44" r="39" />
+                <circle id="ringProgress" class="shutter-progress" cx="44" cy="44" r="39" />
+              </svg>
+              <span class="shutter-button-inner"></span>
+            </button>
+
+            <button id="flipCamBtn" class="round-control material-hud pressable" type="button" title="Kamera wechseln">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/>
+                <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Review Bar -->
+          <div id="reviewControls" class="vf-review-bar hidden">
+            <button id="retakeBtn" class="apple-btn apple-btn-glass material-hud pressable" type="button">Verwerfen</button>
+            <button id="uploadClipBtn" class="apple-btn apple-btn-yellow pressable" type="button">Clip posten</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: 3 ZEITFENSTER (SLOTS) -->
+      <section id="viewLog" class="view" aria-label="Zeitfenster">
+        <div class="scroll-container">
+          <div class="page-head">
+            <div>
+              <span class="micro-label">3 TÄGLICHE KAPITEL</span>
+              <h1 class="large-title">Zeitfenster</h1>
+              <p id="logSummaryText" class="body-secondary">Mittags · Nachmittags · Abends</p>
+            </div>
+            <input id="logDateInput" class="ios-date-pill" type="date" aria-label="Datum wählen" />
+          </div>
+
+          <div id="hourlyTimeline" class="ios-grouped-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: FILME -->
+      <section id="viewMovies" class="view" aria-label="Filme">
+        <div class="scroll-container">
+          <div class="page-head">
+            <div>
+              <span class="micro-label">RÜCKBLICK</span>
+              <h1 class="large-title">Filme</h1>
+              <p id="renderHintText" class="body-secondary">Eure täglichen 3-Kapitel-Filme & das Jahr.</p>
+            </div>
+            <div id="localRenderActions" class="head-actions">
+              <button id="renderDailyBtn" class="apple-btn apple-btn-glass compact pressable" type="button">Tag neu schneiden</button>
+            </div>
+          </div>
+
+          <!-- Active Video Player Card -->
+          <div id="playerContainer" class="cinema-card material-thin hidden">
+            <div class="cinema-bar">
+              <div>
+                <strong id="playerTitle" class="cinema-title">Tagesfilm</strong>
+                <span id="playerMeta" class="cinema-meta"></span>
+              </div>
+              <button id="shareMovieBtn" class="apple-btn apple-btn-light compact pressable" type="button">Teilen</button>
+            </div>
+            <video id="moviePlayer" class="cinema-video" controls playsinline></video>
+          </div>
+
+          <div class="section-row">
+            <h2 class="section-label">JAHRESRÜCKBLICK</h2>
+            <button id="renderYearlyBtn" class="inline-action pressable" type="button">2026 aktualisieren</button>
+          </div>
+          <div id="yearlyMovieList" class="ios-grouped-list"></div>
+
+          <div class="section-row">
+            <h2 class="section-label">TAGESFILME</h2>
+          </div>
+          <div id="dailyMovieList" class="ios-grouped-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Translucent Segmented Tab Bar -->
+    <nav id="tabBar" class="floating-tabbar material-thin" role="tablist">
+      <div id="tabSpringPill" class="tab-glider"></div>
+      <button class="tab-item is-active pressable" data-index="0" data-target="viewCamera" type="button" role="tab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>
+        </svg>
+        <span>Kamera</span>
+      </button>
+      <button class="tab-item pressable" data-index="1" data-target="viewLog" type="button" role="tab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2.5"/>
+        </svg>
+        <span>Slots</span>
+      </button>
+      <button class="tab-item pressable" data-index="2" data-target="viewMovies" type="button" role="tab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="16" rx="3.5"/><polygon points="10 9 15.5 12 10 15 10 9" fill="currentColor" stroke="none"/>
+        </svg>
+        <span>Filme</span>
+      </button>
+    </nav>
+
+    <!-- Interactive Draggable Apple Bottom Sheet -->
+    <div id="authModal" class="sheet-backdrop hidden">
+      <div id="authSheet" class="apple-sheet material-thick">
+        <div id="sheetHandleArea" class="sheet-grabber-zone">
+          <span class="sheet-grabber"></span>
+        </div>
+        <span class="micro-label">PRIVATE CREW</span>
+        <h2 class="sheet-title">Wer bist du?</h2>
+        <p class="body-secondary">Wähle deinen Namen und bestätige den Gruppen-PIN.</p>
+
+        <label class="field-caption" for="pinInput">GRUPPEN-PIN</label>
+        <input id="pinInput" class="ios-input" type="password" inputmode="numeric" placeholder="2026" autocomplete="off" />
+
+        <span class="field-caption">PERSON WÄHLEN</span>
+        <div id="friendPickerGrid" class="crew-grid"></div>
+
+        <p id="authError" class="form-error hidden"></p>
+        <button id="saveAuthBtn" class="apple-btn apple-btn-light pressable full-width" type="button">Fertig</button>
+      </div>
+    </div>
+
+    <div id="toast" class="island-toast material-thick hidden"></div>
+  </div>
+
+  <script src="./cloud-config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
