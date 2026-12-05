@@ -13,54 +13,121 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- Floating Translucent Header -->
-    <header class="top-chrome material-thin">
-      <div class="brand-cluster">
-        <span id="liveDot" class="live-led"></span>
-        <span class="brand-wordmark">Setlog</span>
-        <span id="currentSlotBadge" class="camera-time-pill">--</span>
+  <!-- =======================================================================
+       1. FULLSCREEN AUTH SCREEN (Anmelden / Account erstellen)
+       ======================================================================= -->
+  <div id="authScreen" class="auth-screen hidden">
+    <div class="auth-ambient"></div>
+    <div class="auth-container">
+      <div class="auth-hero">
+        <div class="app-glyph">
+          <span class="glyph-ring"></span>
+          <span class="glyph-dot"></span>
+        </div>
+        <span class="micro-label">PRIVATE VIDEO-GRUPPEN</span>
+        <h1 class="hero-display">Setlog</h1>
+        <p class="hero-lead">Drei 5-Sekunden-Momente am Tag. Automatisch geschnitten für eure Gruppe.</p>
       </div>
-      <button id="switchUserBtn" class="profile-pill pressable" type="button" title="Person wechseln">
-        <span id="userColorDot" class="avatar-dot"></span>
-        <span id="userNameLabel">Wählen</span>
+
+      <div class="auth-card material-thick">
+        <!-- Fluid Segmented Control -->
+        <div id="authSegBar" class="segmented-control" role="tablist">
+          <div id="authSegGlider" class="seg-glider"></div>
+          <button class="seg-btn is-active pressable" data-mode="login" type="button">Anmelden</button>
+          <button class="seg-btn pressable" data-mode="register" type="button">Account erstellen</button>
+        </div>
+
+        <form id="authForm" class="auth-form" autocomplete="off">
+          <label class="field-caption" for="authNameInput">DEIN NAME</label>
+          <input id="authNameInput" class="ios-input" type="text" maxlength="24" placeholder="z. B. Jonas" required />
+
+          <label class="field-caption" for="authPassInput">DEIN PASSWORT</label>
+          <input id="authPassInput" class="ios-input" type="password" minlength="4" placeholder="Mindestens 4 Zeichen" required />
+
+          <div id="registerExtras" class="hidden">
+            <span class="field-caption">DEINE FARBE IM SPLIT-SCREEN</span>
+            <div id="colorSwatchRow" class="swatch-row"></div>
+
+            <label class="field-caption" for="authInviteInput">GRUPPEN-CODE (OPTIONAL)</label>
+            <input id="authInviteInput" class="ios-input code-input" type="text" maxlength="16" placeholder="z. B. CREW-2026" />
+          </div>
+
+          <p id="authFormError" class="form-error hidden"></p>
+          <button id="authSubmitBtn" class="apple-btn apple-btn-light pressable full-width" type="submit">Anmelden</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       2. MAIN APP SHELL (pushes back smoothly like iOS when sheets open)
+       ======================================================================= -->
+  <div id="app" class="app-shell hidden">
+    <!-- Top Floating Translucent Chrome -->
+    <header class="top-chrome material-thin">
+      <button id="groupSwitchBtn" class="group-trigger pressable" type="button" title="Gruppe wechseln">
+        <span id="liveDot" class="live-led"></span>
+        <span id="activeGroupName" class="group-title">Gruppe</span>
+        <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
       </button>
+
+      <div class="header-right">
+        <span id="currentSlotBadge" class="camera-time-pill">--</span>
+        <button id="accountBtn" class="profile-pill pressable" type="button" title="Mein Account">
+          <span id="userColorDot" class="avatar-dot"></span>
+          <span id="userNameLabel">Account</span>
+        </button>
+      </div>
     </header>
 
-    <!-- Main Stage -->
-    <main class="stage">
+    <!-- Empty Group Onboarding (when logged in but not in any group yet) -->
+    <section id="noGroupStage" class="no-group-stage hidden">
+      <div class="onboarding-card material-thick">
+        <span class="micro-label">LOS GEHT'S</span>
+        <h2 class="large-title">Deine erste Gruppe</h2>
+        <p class="body-secondary">Tritt einer bestehenden Gruppe per privatem Code bei oder erstelle eine neue für deine Freunde.</p>
+
+        <div class="onboarding-actions">
+          <button id="obJoinBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Mit Code beitreten</button>
+          <button id="obCreateBtn" class="apple-btn apple-btn-glass material-hud pressable full-width" type="button">Neue Gruppe erstellen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 3-Tab Stage -->
+    <main id="mainStage" class="stage">
       <!-- VIEW 1: KAMERA -->
       <section id="viewCamera" class="view is-active" aria-label="Kamera">
         <div class="viewfinder-card">
           <video id="liveVideo" class="vf-video mirrored" autoplay playsinline muted></video>
           <video id="previewVideo" class="vf-video hidden" playsinline loop></video>
 
-          <!-- Top HUD inside Viewfinder -->
           <div class="vf-hud-top">
             <div id="slotStatusBanner" class="hud-capsule material-hud">
               Bereit für deinen 5s-Moment
             </div>
           </div>
 
-          <!-- Recording Timer Pill -->
           <div id="countdownBadge" class="rec-timer-pill hidden">00:05,0</div>
 
           <!-- Locked / Window Closed Overlay -->
           <div id="slotLockedCard" class="locked-overlay hidden">
             <div class="locked-glass material-thick">
               <div id="lockIconBadge" class="check-circle">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
               </div>
               <h2 id="lockedHeadline" class="locked-title">Im Kasten</h2>
-              <p id="lockedSubtext" class="locked-sub">Pro Zeitfenster gibt es genau einen ungeschnittenen Clip.</p>
+              <p id="lockedSubtext" class="locked-sub">Pro Zeitfenster gibt es genau einen Clip.</p>
               <div class="next-slot-box">
                 <span id="nextSlotCaption" class="micro-label">NÄCHSTES FENSTER IN</span>
                 <span id="nextHourCountdown" class="countdown-digits">--:--:--</span>
               </div>
               <button id="goToMoviesFromLockBtn" class="apple-btn apple-btn-light pressable full-width" type="button">
-                Zu den Filmen
+                Filme ansehen
               </button>
             </div>
           </div>
@@ -113,8 +180,8 @@
         </div>
       </section>
 
-      <!-- VIEW 2: 3 ZEITFENSTER (SLOTS) -->
-      <section id="viewLog" class="view" aria-label="Zeitfenster">
+      <!-- VIEW 2: SLOTS & GRUPPE -->
+      <section id="viewLog" class="view" aria-label="Slots">
         <div class="scroll-container">
           <div class="page-head">
             <div>
@@ -126,6 +193,12 @@
           </div>
 
           <div id="hourlyTimeline" class="ios-grouped-list"></div>
+
+          <div class="section-row">
+            <h2 class="section-label">GRUPPEN-MITGLIEDER</h2>
+            <button id="inviteFriendsInlineBtn" class="inline-action pressable" type="button">Einladen</button>
+          </div>
+          <div id="groupMembersList" class="ios-grouped-list"></div>
         </div>
       </section>
 
@@ -136,14 +209,10 @@
             <div>
               <span class="micro-label">RÜCKBLICK</span>
               <h1 class="large-title">Filme</h1>
-              <p id="renderHintText" class="body-secondary">Eure täglichen 3-Kapitel-Filme & das Jahr.</p>
-            </div>
-            <div id="localRenderActions" class="head-actions">
-              <button id="renderDailyBtn" class="apple-btn apple-btn-glass compact pressable" type="button">Tag neu schneiden</button>
+              <p id="renderHintText" class="body-secondary">Tages- & Jahresfilme dieser Gruppe.</p>
             </div>
           </div>
 
-          <!-- Active Video Player Card -->
           <div id="playerContainer" class="cinema-card material-thin hidden">
             <div class="cinema-bar">
               <div>
@@ -157,7 +226,6 @@
 
           <div class="section-row">
             <h2 class="section-label">JAHRESRÜCKBLICK</h2>
-            <button id="renderYearlyBtn" class="inline-action pressable" type="button">2026 aktualisieren</button>
           </div>
           <div id="yearlyMovieList" class="ios-grouped-list"></div>
 
@@ -169,7 +237,7 @@
       </section>
     </main>
 
-    <!-- Floating Translucent Segmented Tab Bar -->
+    <!-- Floating Translucent Tab Bar with Spring Pill -->
     <nav id="tabBar" class="floating-tabbar material-thin" role="tablist">
       <div id="tabSpringPill" class="tab-glider"></div>
       <button class="tab-item is-active pressable" data-index="0" data-target="viewCamera" type="button" role="tab">
@@ -191,30 +259,19 @@
         <span>Filme</span>
       </button>
     </nav>
-
-    <!-- Interactive Draggable Apple Bottom Sheet -->
-    <div id="authModal" class="sheet-backdrop hidden">
-      <div id="authSheet" class="apple-sheet material-thick">
-        <div id="sheetHandleArea" class="sheet-grabber-zone">
-          <span class="sheet-grabber"></span>
-        </div>
-        <span class="micro-label">PRIVATE CREW</span>
-        <h2 class="sheet-title">Wer bist du?</h2>
-        <p class="body-secondary">Wähle deinen Namen und bestätige den Gruppen-PIN.</p>
-
-        <label class="field-caption" for="pinInput">GRUPPEN-PIN</label>
-        <input id="pinInput" class="ios-input" type="password" inputmode="numeric" placeholder="2026" autocomplete="off" />
-
-        <span class="field-caption">PERSON WÄHLEN</span>
-        <div id="friendPickerGrid" class="crew-grid"></div>
-
-        <p id="authError" class="form-error hidden"></p>
-        <button id="saveAuthBtn" class="apple-btn apple-btn-light pressable full-width" type="button">Fertig</button>
-      </div>
-    </div>
-
-    <div id="toast" class="island-toast material-thick hidden"></div>
   </div>
+
+  <!-- =======================================================================
+       3. DRAGGABLE APPLE BOTTOM SHEET (Gruppen / Einladen / Account)
+       ======================================================================= -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden">
+    <div id="dynamicSheet" class="apple-sheet material-thick">
+      <div class="sheet-grabber-zone"><span class="sheet-grabber"></span></div>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="island-toast material-thick hidden"></div>
 
   <script src="./cloud-config.js"></script>
   <script src="./app.js"></script>
