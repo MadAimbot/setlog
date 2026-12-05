@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <!-- =======================================================================
@@ -259,9 +259,28 @@
     </div>
   </div>
 
+  <!-- =======================================================================
+       4. INTERACTIVE BUTTON-SPOTLIGHT WALKTHROUGH
+       ======================================================================= -->
+  <div id="coachOverlay" class="coach-overlay hidden" aria-live="polite">
+    <div id="coachSpotlight" class="coach-spotlight"></div>
+    <div id="coachCard" class="coach-card material-thick">
+      <div class="coach-top">
+        <span id="coachStepLabel" class="micro-label">SCHRITT 1 VON 5</span>
+        <button id="coachSkipBtn" class="coach-skip pressable" type="button">Beenden</button>
+      </div>
+      <h3 id="coachTitle" class="coach-title"></h3>
+      <p id="coachBody" class="body-secondary"></p>
+      <div class="coach-footer">
+        <div id="coachDots" class="tut-dots" style="margin:0"></div>
+        <button id="coachNextBtn" class="apple-btn apple-btn-yellow compact pressable" type="button">Weiter</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="island-toast material-thick hidden"></div>
 
-  <script src="./cloud-config.js"></script>
-  <script src="./app.js"></script>
+  <script src="./cloud-config.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

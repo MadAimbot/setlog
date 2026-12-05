@@ -404,93 +404,122 @@
       el("tabBar").classList.add("hidden");
     }
 
-    // Erststart-Tutorial beim allerersten Login dieses Accounts anzeigen
-    const tutKey = `setlog_tutorial_v1_${state.account.id}`;
-    if (!localStorage.getItem(tutKey)) {
-      setTimeout(() => openTutorialSheet(0), 260);
+    // Interaktives Button-Tutorial beim allerersten Login dieses Accounts starten
+    const tutKey = `setlog_tour_v2_${state.account.id}`;
+    if (!localStorage.getItem(tutKey) && state.activeGroupId) {
+      setTimeout(() => startInteractiveTour(0), 320);
     }
   }
 
   /* =========================================================================
-   * First-Time Onboarding Tutorial (Apple Sheet Walkthrough)
+   * Interactive Button-Spotlight Walkthrough (guides through real UI buttons)
    * ========================================================================= */
-  function openTutorialSheet(stepIdx = 0) {
-    const slides = [
+  function startInteractiveTour(stepIdx = 0) {
+    const steps = [
       {
-        icon: "🎬",
-        kicker: "SCHRITT 1 VON 3",
+        tab: ["viewCamera", 0],
+        selector: "#groupSwitchBtn",
+        radius: "999px",
+        title: "Deine Räume",
+        body: "Hier oben links siehst du deinen aktuellen Raum. Tippe drauf, um zwischen verschiedenen Freundesgruppen zu wechseln.",
+      },
+      {
+        tab: ["viewCamera", 0],
+        selector: "#viewCamera .viewfinder-card",
+        radius: "32px",
         title: "3× am Tag 5 Sekunden",
-        lead: "Euer Tag ist in drei entspannte 3-Stunden-Fenster aufgeteilt – passend zu Schule und Wochenende.",
-        bullets: [
-          "<strong>Mittags:</strong> 12:00 – 15:00 Uhr",
-          "<strong>Nachmittags:</strong> 16:00 – 19:00 Uhr",
-          "<strong>Abends:</strong> 20:00 – 23:00 Uhr · Pro Fenster hast du genau <strong>1 ungeschnittenen Clip</strong>.",
-        ],
+        body: "Mittags (12–15), Nachmittags (16–19) und Abends (20–23 Uhr) hast du hier genau 1 Clip pro Fenster. Außerhalb der Fenster läuft der Countdown zum nächsten Slot.",
       },
       {
-        icon: "🎞️",
-        kicker: "SCHRITT 2 VON 3",
-        title: "Euer Tages- & Jahresfilm",
-        lead: "Im Tab „Slots“ siehst du, wer schon gepostet hat – die Clips bleiben bis zum Schnitt geheim.",
-        bullets: [
-          "<strong>Tagesfilm:</strong> Alle aus demselben Fenster laufen gleichzeitig im Split-Screen.",
-          "<strong>Jahresfilm:</strong> Die besten Momente jedes Tages werden automatisch zu eurem Jahresrückblick geschnitten.",
-        ],
+        tab: ["viewLog", 1],
+        selector: '#tabBar [data-index="1"]',
+        radius: "999px",
+        title: "Slots & Gruppe",
+        body: "Hier siehst du live, wer aus deinem Raum schon gepostet hat – die Clips selbst bleiben bis zum fertigen Tagesfilm geheim.",
       },
       {
-        icon: "📱",
-        kicker: "SCHRITT 3 VON 3",
-        title: "Wie eine echte App nutzen",
-        lead: "So fühlt sich Setlog auf deinem Handy wie eine native App an.",
-        bullets: [
-          "<strong>iPhone-Tipp:</strong> In Safari unten auf <strong>Teilen → „Zum Home-Bildschirm“</strong> tippen.",
-          "<strong>Räume wechseln:</strong> Oben links über den Raumnamen springst du zwischen deinen Gruppen hin und her.",
-        ],
+        tab: ["viewMovies", 2],
+        selector: '#tabBar [data-index="2"]',
+        radius: "999px",
+        title: "Tages- & Jahresfilm",
+        body: "Hier landet jeden Abend euer Split-Screen-Tagesfilm (verschwindet automatisch um 00:00 Uhr) – und am Ende des Jahres euer automatischer Jahresrückblick.",
+      },
+      {
+        tab: ["viewCamera", 0],
+        selector: "#accountBtn",
+        radius: "999px",
+        title: "Dein Account & iPhone-Tipp",
+        body: "Hier kannst du diese Tour jederzeit neu starten oder dich abmelden. Tipp fürs iPhone: In Safari auf Teilen → „Zum Home-Bildschirm“ für Vollbild!",
       },
     ];
 
-    const s = slides[stepIdx] || slides[0];
-    const isLast = stepIdx === slides.length - 1;
-    const dotsHtml = slides
-      .map((_, i) => `<span class="tut-dot ${i === stepIdx ? "active" : ""}"></span>`)
-      .join("");
+    const overlay = el("coachOverlay");
+    const spot = el("coachSpotlight");
+    const card = el("coachCard");
+    const s = steps[stepIdx];
+    if (!s) {
+      finishTour();
+      return;
+    }
 
-    const markDoneAndClose = () => {
+    function finishTour() {
+      overlay.classList.add("hidden");
       if (state.account && state.account.id) {
-        localStorage.setItem(`setlog_tutorial_v1_${state.account.id}`, "1");
+        localStorage.setItem(`setlog_tour_v2_${state.account.id}`, "1");
       }
-      closeSheet();
-    };
+      switchTab("viewCamera", 0);
+    }
 
-    openSheet(
-      `
-      <div class="tut-slide">
-        <div class="tut-icon-circle">${s.icon}</div>
-        <span class="micro-label">${s.kicker}</span>
-        <h2 class="sheet-title">${s.title}</h2>
-        <p class="body-secondary">${s.lead}</p>
-        <div class="tut-bullets">
-          ${s.bullets.map((b) => `<div>${b}</div>`).join("")}
-        </div>
-        <div class="tut-dots">${dotsHtml}</div>
-      </div>
-      <div class="sheet-stack">
-        <button id="tutNextBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">
-          ${isLast ? "Alles klar, los geht's!" : "Weiter"}
-        </button>
-        ${!isLast ? `<button id="tutSkipBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Überspringen</button>` : ""}
-      </div>
-    `,
-      () => {
-        el("tutNextBtn").addEventListener("click", () => {
-          if (isLast) markDoneAndClose();
-          else openTutorialSheet(stepIdx + 1);
-        });
-        if (el("tutSkipBtn")) {
-          el("tutSkipBtn").addEventListener("click", markDoneAndClose);
+    // Automatisch zum passenden Tab wechseln, damit der Nutzer das echte UI sieht
+    switchTab(s.tab[0], s.tab[1]);
+
+    requestAnimationFrame(() => {
+      const target = document.querySelector(s.selector);
+      overlay.classList.remove("hidden");
+
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        const pad = 6;
+        // Bei der großen Kamera-Karte etwas kompakter umrahmen, damit die Erklär-Karte gut Platz hat
+        const isBig = rect.height > window.innerHeight * 0.5;
+        const top = isBig ? rect.top + 8 : Math.max(4, rect.top - pad);
+        const left = isBig ? rect.left + 8 : Math.max(4, rect.left - pad);
+        const width = isBig ? rect.width - 16 : rect.width + pad * 2;
+        const height = isBig ? Math.min(rect.height - 16, window.innerHeight * 0.44) : rect.height + pad * 2;
+
+        spot.style.top = `${top}px`;
+        spot.style.left = `${left}px`;
+        spot.style.width = `${width}px`;
+        spot.style.height = `${height}px`;
+        spot.style.borderRadius = s.radius || "20px";
+
+        // Karte intelligent oberhalb oder unterhalb des hervorgehobenen Buttons positionieren
+        const spaceBelow = window.innerHeight - (top + height);
+        if (spaceBelow >= 230) {
+          card.style.top = `${top + height + 16}px`;
+          card.style.bottom = "auto";
+        } else {
+          card.style.top = "auto";
+          card.style.bottom = `${Math.max(20, window.innerHeight - top + 16)}px`;
         }
       }
-    );
+
+      const isLast = stepIdx === steps.length - 1;
+      el("coachStepLabel").textContent = `SCHRITT ${stepIdx + 1} VON ${steps.length}`;
+      el("coachTitle").textContent = s.title;
+      el("coachBody").textContent = s.body;
+      el("coachDots").innerHTML = steps
+        .map((_, i) => `<span class="tut-dot ${i === stepIdx ? "active" : ""}"></span>`)
+        .join("");
+
+      const nextBtn = el("coachNextBtn");
+      nextBtn.textContent = isLast ? "Los geht's!" : "Weiter";
+      nextBtn.onclick = () => {
+        if (isLast) finishTour();
+        else startInteractiveTour(stepIdx + 1);
+      };
+      el("coachSkipBtn").onclick = finishTour;
+    });
   }
 
   /* =========================================================================
@@ -923,7 +952,10 @@
       () => {
         if (el("accAdminBtn")) el("accAdminBtn").addEventListener("click", openAdminPanelSheet);
         if (el("accInviteBtn")) el("accInviteBtn").addEventListener("click", () => openInviteCodeSheet(g));
-        el("accTutorialBtn").addEventListener("click", () => openTutorialSheet(0));
+        el("accTutorialBtn").addEventListener("click", () => {
+          closeSheet();
+          setTimeout(() => startInteractiveTour(0), 250);
+        });
         el("accLogoutBtn").addEventListener("click", async () => {
           await sbRpc("auth_logout", { p_token: state.token }).catch(() => {});
           localStorage.removeItem("setlog_token");
@@ -1314,7 +1346,7 @@
     }
 
     if (!movies.daily.length) {
-      dailyList.innerHTML = `<div class="list-row"><span class="empty-caption">Noch kein Tagesfilm vorhanden.</span></div>`;
+      dailyList.innerHTML = `<div class="list-row"><span class="empty-caption">Für heute liegt noch kein Tagesfilm vor (wird abends geschnitten und um 00:00 Uhr automatisch zurückgesetzt).</span></div>`;
     } else {
       movies.daily.forEach((m) => {
         const item = document.createElement("div");
