@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
   <!-- =======================================================================
@@ -23,18 +23,19 @@
         <p class="hero-lead">Drei 5-Sekunden-Clips am Tag für deine Gruppe.</p>
       </div>
 
-      <div class="auth-card material-thick">
+      <div class="auth-card">
         <form id="authForm" class="auth-form" autocomplete="off">
-          <label class="field-caption" for="authNameInput">DEIN NAME</label>
-          <input id="authNameInput" class="ios-input" type="text" maxlength="24" placeholder="Dein Vorname" required />
-
-          <label class="field-caption" for="authPassInput">PERSÖNLICHER ZUGANGS-CODE</label>
-          <input id="authPassInput" class="ios-input code-input" type="password" minlength="4" placeholder="XX-0000" required />
+          <div class="ios-field-group">
+            <label class="ios-field">
+              <input id="authNameInput" type="text" maxlength="24" placeholder="Dein Vorname" autocomplete="username" autocapitalize="words" spellcheck="false" required />
+            </label>
+            <label class="ios-field">
+              <input id="authPassInput" class="code-input" type="password" minlength="4" placeholder="XX-0000" autocomplete="current-password" spellcheck="false" required />
+            </label>
+          </div>
 
           <p id="authFormError" class="form-error hidden"></p>
-          <div style="margin-top:16px">
-            <button id="authSubmitBtn" class="apple-btn apple-btn-yellow pressable full-width" type="submit">Anmelden</button>
-          </div>
+          <button id="authSubmitBtn" class="apple-btn apple-btn-light pressable full-width" type="submit" style="margin-top:14px">Anmelden</button>
           <p class="auth-footnote">Geschlossene App – Zugangsdaten gibt es nur auf Einladung.</p>
         </form>
       </div>
@@ -45,21 +46,21 @@
        2. MAIN APP SHELL (pushes back smoothly like iOS when sheets open)
        ======================================================================= -->
   <div id="app" class="app-shell hidden">
-    <!-- Top Floating Translucent Chrome -->
-    <header class="top-chrome material-thin">
-      <button id="groupSwitchBtn" class="group-trigger pressable" type="button" title="Gruppe wechseln">
+    <!-- Clean Native iOS Top Navigation -->
+    <header class="top-chrome">
+      <button id="groupSwitchBtn" class="group-trigger pressable" type="button" title="Raum wechseln">
         <span id="liveDot" class="live-led"></span>
-        <span id="activeGroupName" class="group-title">Gruppe</span>
-        <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <span id="activeGroupName" class="group-title">Raum</span>
+        <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
 
       <div class="header-right">
         <span id="currentSlotBadge" class="camera-time-pill">--</span>
-        <button id="accountBtn" class="profile-pill pressable" type="button" title="Mein Account">
-          <span id="userColorDot" class="avatar-dot"></span>
-          <span id="userNameLabel">Account</span>
+        <button id="accountBtn" class="avatar-circle pressable" type="button" title="Mein Account">
+          <span id="userColorDot" class="hidden"></span>
+          <span id="userNameLabel">J</span>
         </button>
       </div>
     </header>
@@ -169,17 +170,20 @@
             <input id="logDateInput" class="ios-date-pill" type="date" aria-label="Datum wählen" />
           </div>
 
+          <div id="slotTilesRow" class="slot-tiles-row"></div>
+
           <div class="matrix-card ios-grouped-list">
             <div class="matrix-header">
-              <span class="matrix-col-name">Mitglied</span>
+              <span class="matrix-col-name">Heute im Raum</span>
               <div id="matrixWindowLabels" class="matrix-col-dots"></div>
             </div>
             <div id="groupMembersList"></div>
           </div>
 
           <div class="legend-row">
-            <span class="legend-item"><span class="status-dot is-done"></span>Hochgeladen</span>
-            <span class="legend-item"><span class="status-dot is-missing"></span>Offen / verpasst</span>
+            <span class="legend-item"><span class="status-dot is-done"></span>Gepostet</span>
+            <span class="legend-item"><span class="status-dot is-open"></span>Läuft gerade</span>
+            <span class="legend-item"><span class="status-dot is-missing"></span>Verpasst</span>
             <span class="legend-item"><span class="status-dot is-upcoming"></span>Kommt noch</span>
           </div>
         </div>
@@ -274,7 +278,7 @@
 
   <div id="toast" class="island-toast material-thick hidden"></div>
 
-  <script src="./cloud-config.js?v=14"></script>
-  <script src="./app.js?v=14"></script>
+  <script src="./cloud-config.js?v=15"></script>
+  <script src="./app.js?v=15"></script>
 </body>
 </html>

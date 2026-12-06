@@ -480,46 +480,48 @@ html, body {
   overflow: hidden;
 }
 
-/* Top Floating Chrome */
+/* ==========================================================================
+ * Native iOS Header & Avatar Circle
+ * ========================================================================== */
 .top-chrome {
-  margin: calc(var(--safe-top) + 10px) 14px 10px;
-  padding: 7px 8px 7px 12px;
-  border-radius: 999px;
+  padding: calc(var(--safe-top) + 10px) 16px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   z-index: 20;
 }
 
 .group-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  background: transparent;
+  gap: 8px;
+  height: 36px;
+  padding: 0 13px 0 11px;
+  border-radius: 18px;
+  background: rgba(120, 120, 128, 0.2);
   border: none;
   color: #ffffff;
-  padding: 4px 6px 4px 2px;
   cursor: pointer;
   min-width: 0;
 }
 
 .live-led {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--ios-green);
+  background: var(--ios-yellow);
   flex-shrink: 0;
 }
 
 .group-title {
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 145px;
+  max-width: 150px;
 }
 
 .chevron-icon {
@@ -530,17 +532,63 @@ html, body {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .camera-time-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 214, 10, 0.16);
+  background: rgba(255, 214, 10, 0.14);
   color: var(--ios-yellow);
+}
+
+.avatar-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--ios-yellow);
+  color: #000000;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* Native Connected iOS Login Field Group */
+.ios-field-group {
+  background: #1c1c1e;
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.ios-field {
+  display: block;
+}
+
+.ios-field + .ios-field {
+  border-top: 0.5px solid rgba(84, 84, 88, 0.55);
+}
+
+.ios-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.ios-field input::placeholder {
+  color: var(--text-tertiary);
 }
 
 .profile-pill {
@@ -873,12 +921,13 @@ html, body {
   background: var(--ios-red);
 }
 
-/* Apple Buttons */
+/* Apple Buttons (native 14px iOS radius) */
 .apple-btn {
   border: none;
-  border-radius: 999px;
-  padding: 13px 18px;
-  font-size: 0.9rem;
+  border-radius: 14px;
+  height: 50px;
+  padding: 0 18px;
+  font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
@@ -948,11 +997,49 @@ html, body {
   font-weight: 600;
 }
 
+/* 3 Compact Window Tiles above Member Matrix */
+.slot-tiles-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.slot-tile {
+  border-radius: 14px;
+  padding: 10px 10px 11px;
+  background: rgba(120, 120, 128, 0.16);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.slot-tile.is-live {
+  background: rgba(255, 214, 10, 0.12);
+  border-color: rgba(255, 214, 10, 0.65);
+}
+
+.slot-tile-name {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.slot-tile.is-live .slot-tile-name {
+  color: var(--ios-yellow);
+}
+
+.slot-tile-time {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 /* iOS Inset Grouped Lists */
 .ios-grouped-list {
   background: #1c1c1e;
   border: 0.5px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
 }
 
@@ -961,30 +1048,62 @@ html, body {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.72rem;
+  border-bottom: 0.5px solid rgba(84, 84, 88, 0.45);
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
 
+/* Eng zentrierte 3-Punkte-Spalten rechts */
 .matrix-col-dots {
   display: grid;
-  grid-template-columns: repeat(3, 46px);
+  grid-template-columns: repeat(3, 30px);
   gap: 6px;
-  text-align: center;
+  align-items: center;
+  justify-items: center;
   font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
 }
 
 .matrix-dot-cell {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 30px;
+}
+
+.member-initial-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #000000;
+  flex-shrink: 0;
+}
+
+.member-label-text {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.member-you-tag {
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  margin-left: 4px;
+  font-weight: 400;
 }
 
 .status-dot {
   display: inline-block;
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
 }
 
@@ -992,35 +1111,42 @@ html, body {
   background: var(--ios-green);
 }
 
+.status-dot.is-open {
+  background: transparent;
+  border: 2px solid var(--ios-yellow);
+  box-shadow: 0 0 0 2px rgba(255, 214, 10, 0.22);
+}
+
 .status-dot.is-missing {
   background: var(--ios-red);
 }
 
 .status-dot.is-upcoming {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(120, 120, 128, 0.34);
 }
 
 .legend-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 12px 14px;
   margin-top: 14px;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   color: var(--text-secondary);
 }
 
 .legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .section-label {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
   color: var(--text-secondary);
 }
 

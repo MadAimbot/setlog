@@ -379,8 +379,8 @@
     el("authScreen").classList.add("hidden");
     el("app").classList.remove("hidden");
 
-    el("userNameLabel").textContent = state.account.display_name;
-    el("userColorDot").style.background = state.account.color;
+    el("userNameLabel").textContent = (state.account.display_name || "A").slice(0, 1).toUpperCase();
+    el("accountBtn").style.background = state.account.color || "#FFD60A";
 
     // Auto-join via ?code=... link if logged in
     const urlCode = new URLSearchParams(window.location.search).get("code");
@@ -1399,17 +1399,32 @@
       }
     }
 
-    // Kompakte Mitglieder-Matrix mit 3 Status-Punkten pro Person (Grün = hochgeladen, Rot = offen/verpasst, Grau = kommt noch)
+    // 3 kompakte Zeitfenster-Kacheln + eng zentrierte 3-Punkte-Mitgliederliste
     const slots = data.slots || {};
     const windows = getActiveWindows();
     const nowHour = new Date().getHours();
     const isToday = dateVal === win.logical_date;
     const isPastDay = dateVal < win.logical_date;
 
+    const tilesRow = el("slotTilesRow");
+    if (tilesRow) {
+      tilesRow.innerHTML = windows
+        .map((w) => {
+          const isLive = isToday && win.is_open && win.window_id === w.id;
+          return `
+          <div class="slot-tile ${isLive ? "is-live" : ""}">
+            <span class="slot-tile-name">${escapeHtml(w.label)}</span>
+            <span class="slot-tile-time">${String(w.start_hour).padStart(2, "0")}–${String(w.end_hour).padStart(2, "0")} Uhr</span>
+          </div>`;
+        })
+        .join("");
+    }
+
     const headerDots = el("matrixWindowLabels");
     if (headerDots) {
+      const shortLabels = ["M", "N", "A"];
       headerDots.innerHTML = windows
-        .map((w) => `<span>${String(w.start_hour).padStart(2, "0")}–${String(w.end_hour).padStart(2, "0")}</span>`)
+        .map((w, idx) => `<span title="${escapeHtml(w.label)} (${escapeHtml(w.range)})">${shortLabels[idx] || idx + 1}</span>`)
         .join("");
     }
 
@@ -1423,25 +1438,32 @@
     const mList = el("groupMembersList");
     mList.innerHTML = members
       .map((m) => {
+        const initial = (m.name || "?").slice(0, 1).toUpperCase();
         const dots = windows
           .map((w) => {
             const entries = slots[w.id] || [];
             const uploaded = entries.some((u) => u.account_id === m.id || u.name === m.name);
             let cls = "is-upcoming";
+            let stateHint = "Kommt noch";
             if (uploaded) {
               cls = "is-done";
-            } else if (isPastDay || (isToday && nowHour >= w.start_hour)) {
+              stateHint = "Hochgeladen";
+            } else if (isPastDay || (isToday && nowHour >= w.end_hour)) {
               cls = "is-missing";
+              stateHint = "Verpasst";
+            } else if (isToday && nowHour >= w.start_hour && nowHour < w.end_hour) {
+              cls = "is-open";
+              stateHint = "Läuft gerade";
             }
-            return `<span class="matrix-dot-cell" title="${escapeHtml(w.label)} (${escapeHtml(w.range)})"><span class="status-dot ${cls}"></span></span>`;
+            return `<span class="matrix-dot-cell" title="${escapeHtml(w.label)}: ${stateHint}"><span class="status-dot ${cls}"></span></span>`;
           })
           .join("");
 
         return `
         <div class="list-row">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0">
-            <span class="avatar-dot" style="width:9px;height:9px;background:${escapeHtml(m.color)}"></span>
-            <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(m.name)}</strong>
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            <span class="member-initial-circle" style="background:${escapeHtml(m.color)}">${escapeHtml(initial)}</span>
+            <span class="member-label-text">${escapeHtml(m.name)}${m.id === state.account.id ? `<span class="member-you-tag">Du</span>` : ""}</span>
           </div>
           <div class="matrix-col-dots">${dots}</div>
         </div>`;
