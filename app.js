@@ -1111,9 +1111,19 @@
   }
 
   function stopCamera() {
+    if (state.isRecording) {
+      finishRecording();
+    }
     if (state.stream) {
-      state.stream.getTracks().forEach((t) => t.stop());
+      state.stream.getTracks().forEach((t) => {
+        t.enabled = false;
+        t.stop();
+      });
       state.stream = null;
+    }
+    const lv = el("liveVideo");
+    if (lv && lv.srcObject) {
+      lv.srcObject = null;
     }
   }
 
@@ -1559,6 +1569,23 @@
     el("logDateInput").value = todayStr();
 
     window.addEventListener("resize", updateTabGliderLayout);
+
+    // Kamera & Mikrofon SOFORT trennen, sobald Tab gewechselt, Safari geschlossen oder Handy gesperrt wird!
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopCamera();
+      } else if (
+        state.token &&
+        state.activeGroupId &&
+        state.activeTabIndex === 0 &&
+        !state.cameraLocked &&
+        !state.recordedBlob
+      ) {
+        initCamera();
+      }
+    });
+    window.addEventListener("pagehide", stopCamera);
+    window.addEventListener("beforeunload", stopCamera);
 
     document.querySelectorAll(".tab-item").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.target, Number(btn.dataset.index)));
