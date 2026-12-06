@@ -1399,53 +1399,53 @@
       }
     }
 
-    // 3 Slots Timeline
+    // Kompakte Mitglieder-Matrix mit 3 Status-Punkten pro Person (Grün = hochgeladen, Rot = offen/verpasst, Grau = kommt noch)
     const slots = data.slots || {};
-    const timeline = el("hourlyTimeline");
-    timeline.innerHTML = "";
+    const windows = getActiveWindows();
+    const nowHour = new Date().getHours();
+    const isToday = dateVal === win.logical_date;
+    const isPastDay = dateVal < win.logical_date;
+
+    const headerDots = el("matrixWindowLabels");
+    if (headerDots) {
+      headerDots.innerHTML = windows
+        .map((w) => `<span>${String(w.start_hour).padStart(2, "0")}–${String(w.end_hour).padStart(2, "0")}</span>`)
+        .join("");
+    }
+
     let totalClips = 0;
-
-    getActiveWindows().forEach((w) => {
-      const entries = slots[w.id] || [];
-      totalClips += entries.length;
-      const isCurrent = win.is_open && win.window_id === w.id && dateVal === win.logical_date;
-      const row = document.createElement("div");
-      row.className = "list-row" + (isCurrent ? " is-current-hour" : "");
-
-      const badgesHtml = entries.length
-        ? entries
-            .map(
-              (u) =>
-                `<span class="crew-tag"><span class="avatar-dot" style="background:${escapeHtml(u.color)}"></span>${escapeHtml(u.name)}</span>`
-            )
-            .join("")
-        : `<span class="empty-caption">Noch niemand</span>`;
-
-      row.innerHTML = `
-        <div>
-          <span class="row-hour">${w.label}</span>
-          <span class="cinema-meta">${w.range}</span>
-        </div>
-        <div class="crew-badges">${badgesHtml}</div>
-      `;
-      timeline.appendChild(row);
+    windows.forEach((w) => {
+      totalClips += (slots[w.id] || []).length;
     });
 
-    el("logSummaryText").textContent = `${totalClips} Clips am ${dateVal} in „${data.group.name}“.`;
+    el("logSummaryText").textContent = `${totalClips} von ${members.length * windows.length} Clips am ${dateVal}`;
 
-    // Members list
     const mList = el("groupMembersList");
     mList.innerHTML = members
-      .map(
-        (m) => `
-      <div class="list-row">
-        <div style="display:flex;align-items:center;gap:10px">
-          <span class="avatar-dot" style="width:10px;height:10px;background:${escapeHtml(m.color)}"></span>
-          <strong>${escapeHtml(m.name)}</strong>
-        </div>
-        <span class="cinema-meta">${m.id === state.account.id ? "Du" : m.role === "owner" ? "Ersteller" : "Mitglied"}</span>
-      </div>`
-      )
+      .map((m) => {
+        const dots = windows
+          .map((w) => {
+            const entries = slots[w.id] || [];
+            const uploaded = entries.some((u) => u.account_id === m.id || u.name === m.name);
+            let cls = "is-upcoming";
+            if (uploaded) {
+              cls = "is-done";
+            } else if (isPastDay || (isToday && nowHour >= w.start_hour)) {
+              cls = "is-missing";
+            }
+            return `<span class="matrix-dot-cell" title="${escapeHtml(w.label)} (${escapeHtml(w.range)})"><span class="status-dot ${cls}"></span></span>`;
+          })
+          .join("");
+
+        return `
+        <div class="list-row">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            <span class="avatar-dot" style="width:9px;height:9px;background:${escapeHtml(m.color)}"></span>
+            <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(m.name)}</strong>
+          </div>
+          <div class="matrix-col-dots">${dots}</div>
+        </div>`;
+      })
       .join("");
 
     renderMoviesUI(data.movies || { daily: [], yearly: [] });
@@ -1609,7 +1609,9 @@
     el("accountBtn").addEventListener("click", openAccountSheet);
     el("obJoinBtn").addEventListener("click", openJoinGroupSheet);
     el("obCreateBtn").addEventListener("click", openCreateGroupSheet);
-    el("inviteFriendsInlineBtn").addEventListener("click", () => openInviteCodeSheet());
+    if (el("inviteFriendsInlineBtn")) {
+      el("inviteFriendsInlineBtn").addEventListener("click", () => openInviteCodeSheet());
+    }
     el("shutterBtn").addEventListener("click", startRecording);
     el("retakeBtn").addEventListener("click", exitReviewState);
     el("uploadClipBtn").addEventListener("click", uploadCurrentClip);

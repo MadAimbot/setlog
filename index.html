@@ -10,23 +10,17 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <!-- =======================================================================
        1. FULLSCREEN AUTH SCREEN (Anmelden / Account erstellen)
        ======================================================================= -->
   <div id="authScreen" class="auth-screen hidden">
-    <div class="auth-ambient"></div>
     <div class="auth-container">
       <div class="auth-hero">
-        <div class="app-glyph">
-          <span class="glyph-ring"></span>
-          <span class="glyph-dot"></span>
-        </div>
-        <span class="micro-label">PRIVATE VIDEO-GRUPPEN</span>
         <h1 class="hero-display">Setlog</h1>
-        <p class="hero-lead">Drei 5-Sekunden-Momente am Tag. Automatisch geschnitten für eure Gruppe.</p>
+        <p class="hero-lead">Drei 5-Sekunden-Clips am Tag für deine Gruppe.</p>
       </div>
 
       <div class="auth-card material-thick">
@@ -70,16 +64,15 @@
       </div>
     </header>
 
-    <!-- Empty Group Onboarding (when logged in but not in any group yet) -->
+    <!-- Empty Group Onboarding -->
     <section id="noGroupStage" class="no-group-stage hidden">
-      <div class="onboarding-card material-thick">
-        <span class="micro-label">LOS GEHT'S</span>
-        <h2 class="large-title">Deine erste Gruppe</h2>
-        <p class="body-secondary">Tritt einer bestehenden Gruppe per privatem Code bei oder erstelle eine neue für deine Freunde.</p>
+      <div class="onboarding-card surface-card">
+        <h2 class="large-title">Noch kein Raum</h2>
+        <p class="body-secondary">Tritt einem Raum per Code bei oder erstelle einen neuen.</p>
 
         <div class="onboarding-actions">
-          <button id="obJoinBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Mit Code beitreten</button>
-          <button id="obCreateBtn" class="apple-btn apple-btn-glass material-hud pressable full-width" type="button">Neue Gruppe erstellen</button>
+          <button id="obJoinBtn" class="apple-btn apple-btn-light pressable full-width" type="button">Mit Code beitreten</button>
+          <button id="obCreateBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Neuen Raum erstellen</button>
         </div>
       </div>
     </section>
@@ -165,25 +158,30 @@
         </div>
       </section>
 
-      <!-- VIEW 2: SLOTS & GRUPPE -->
-      <section id="viewLog" class="view" aria-label="Slots">
+      <!-- VIEW 2: GRUPPE (MITGLIEDER + 3 STATUS-PUNKTE) -->
+      <section id="viewLog" class="view" aria-label="Gruppe">
         <div class="scroll-container">
           <div class="page-head">
             <div>
-              <span class="micro-label">3 TÄGLICHE KAPITEL</span>
-              <h1 class="large-title">Zeitfenster</h1>
-              <p id="logSummaryText" class="body-secondary">Mittags · Nachmittags · Abends</p>
+              <h1 class="large-title">Gruppe</h1>
+              <p id="logSummaryText" class="body-secondary">Wer heute schon hochgeladen hat.</p>
             </div>
             <input id="logDateInput" class="ios-date-pill" type="date" aria-label="Datum wählen" />
           </div>
 
-          <div id="hourlyTimeline" class="ios-grouped-list"></div>
-
-          <div class="section-row">
-            <h2 class="section-label">GRUPPEN-MITGLIEDER</h2>
-            <button id="inviteFriendsInlineBtn" class="inline-action pressable" type="button">Einladen</button>
+          <div class="matrix-card ios-grouped-list">
+            <div class="matrix-header">
+              <span class="matrix-col-name">Mitglied</span>
+              <div id="matrixWindowLabels" class="matrix-col-dots"></div>
+            </div>
+            <div id="groupMembersList"></div>
           </div>
-          <div id="groupMembersList" class="ios-grouped-list"></div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="status-dot is-done"></span>Hochgeladen</span>
+            <span class="legend-item"><span class="status-dot is-missing"></span>Offen / verpasst</span>
+            <span class="legend-item"><span class="status-dot is-upcoming"></span>Kommt noch</span>
+          </div>
         </div>
       </section>
 
@@ -192,13 +190,12 @@
         <div class="scroll-container">
           <div class="page-head">
             <div>
-              <span class="micro-label">RÜCKBLICK</span>
               <h1 class="large-title">Filme</h1>
-              <p id="renderHintText" class="body-secondary">Tages- & Jahresfilme dieser Gruppe.</p>
+              <p id="renderHintText" class="body-secondary">Euer aktueller Tagesfilm & das Jahr.</p>
             </div>
           </div>
 
-          <div id="playerContainer" class="cinema-card material-thin hidden">
+          <div id="playerContainer" class="cinema-card surface-card hidden">
             <div class="cinema-bar">
               <div>
                 <strong id="playerTitle" class="cinema-title">Tagesfilm</strong>
@@ -210,14 +207,14 @@
           </div>
 
           <div class="section-row">
-            <h2 class="section-label">JAHRESRÜCKBLICK</h2>
-          </div>
-          <div id="yearlyMovieList" class="ios-grouped-list"></div>
-
-          <div class="section-row">
-            <h2 class="section-label">TAGESFILME</h2>
+            <h2 class="section-label">Aktueller Tagesfilm</h2>
           </div>
           <div id="dailyMovieList" class="ios-grouped-list"></div>
+
+          <div class="section-row">
+            <h2 class="section-label">Jahresrückblick</h2>
+          </div>
+          <div id="yearlyMovieList" class="ios-grouped-list"></div>
         </div>
       </section>
     </main>
@@ -232,10 +229,10 @@
         <span>Kamera</span>
       </button>
       <button class="tab-item pressable" data-index="1" data-target="viewLog" type="button" role="tab">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2.5"/>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
-        <span>Slots</span>
+        <span>Gruppe</span>
       </button>
       <button class="tab-item pressable" data-index="2" data-target="viewMovies" type="button" role="tab">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -277,7 +274,7 @@
 
   <div id="toast" class="island-toast material-thick hidden"></div>
 
-  <script src="./cloud-config.js?v=13"></script>
-  <script src="./app.js?v=13"></script>
+  <script src="./cloud-config.js?v=14"></script>
+  <script src="./app.js?v=14"></script>
 </body>
 </html>
