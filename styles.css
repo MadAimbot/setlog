@@ -612,10 +612,16 @@ html, body {
   to { opacity: 1; transform: scale(1); }
 }
 
-/* Camera Viewfinder */
+/* Camera Viewfinder (balanced 3:4/4:5 framing prevents iPhone selfie zoom crop) */
+#viewCamera.is-active {
+  justify-content: center;
+}
+
 .viewfinder-card {
   position: relative;
+  width: 100%;
   flex: 1;
+  max-height: min(100%, 660px);
   border-radius: 32px;
   overflow: hidden;
   background: #0d0d10;

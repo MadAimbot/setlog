@@ -1090,8 +1090,13 @@
     }
 
     try {
+      // Nativer voller 4:3-Sensor-Ausschnitt (verhindert den starken digitalen iPhone-Selfie-Zoom!)
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: state.facingMode, width: { ideal: 1080 }, height: { ideal: 1920 } },
+        video: {
+          facingMode: state.facingMode,
+          width: { ideal: 1280 },
+          height: { ideal: 960 },
+        },
         audio: true,
       });
       state.stream = stream;
