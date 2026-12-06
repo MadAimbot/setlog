@@ -10,7 +10,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
   <!-- =======================================================================
@@ -90,7 +90,11 @@
       <section id="viewCamera" class="view is-active" aria-label="Kamera">
         <div class="viewfinder-card">
           <video id="liveVideo" class="vf-video mirrored" autoplay playsinline muted></video>
-          <video id="previewVideo" class="vf-video hidden" playsinline loop></video>
+          <video id="previewVideo" class="vf-video hidden" autoplay playsinline muted loop></video>
+
+          <button id="previewMuteBtn" class="preview-mute-btn material-hud pressable hidden" type="button" aria-label="Ton umschalten">
+            🔇 Ton an
+          </button>
 
           <div class="vf-hud-top">
             <div id="slotStatusBanner" class="hud-capsule material-hud">
@@ -133,16 +137,9 @@
             </div>
           </div>
 
-          <!-- Bottom Camera Controls -->
+          <!-- Bottom Camera Controls (Live-Aufnahme only, kein Galerie-Upload) -->
           <div id="liveControls" class="vf-controls-bar">
-            <label class="round-control material-hud pressable" title="Video auswählen">
-              <input id="quickFileInput" type="file" accept="video/*" hidden />
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="4"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <path d="M21 15l-5-5L5 21"/>
-              </svg>
-            </label>
+            <div class="control-spacer" aria-hidden="true"></div>
 
             <button id="shutterBtn" class="ios-shutter pressable" type="button" aria-label="5 Sekunden aufnehmen">
               <svg class="shutter-svg" viewBox="0 0 88 88">
@@ -280,7 +277,7 @@
 
   <div id="toast" class="island-toast material-thick hidden"></div>
 
-  <script src="./cloud-config.js?v=11"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./cloud-config.js?v=12"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>

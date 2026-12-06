@@ -1211,10 +1211,19 @@
     state.recordedExt = ext;
 
     const preview = el("previewVideo");
+    const muteBtn = el("previewMuteBtn");
     preview.src = URL.createObjectURL(blob);
-    preview.muted = false;
+    // Auf iOS Safari startet Autoplay nur stumm zuverlässig – Ton-Button schaltet per Tipp direkt ein!
+    preview.muted = true;
+    preview.playsInline = true;
+    preview.loop = true;
+    preview.classList.toggle("mirrored", state.facingMode === "user");
     preview.classList.remove("hidden");
+    preview.load();
     preview.play().catch(() => {});
+
+    muteBtn.textContent = "🔇 Ton an";
+    muteBtn.classList.remove("hidden");
 
     el("liveVideo").classList.add("hidden");
     el("cameraFallbackBox").classList.add("hidden");
@@ -1229,6 +1238,7 @@
     if (preview.src) URL.revokeObjectURL(preview.src);
     preview.removeAttribute("src");
     preview.classList.add("hidden");
+    el("previewMuteBtn").classList.add("hidden");
 
     state.recordedBlob = null;
     el("reviewControls").classList.add("hidden");
@@ -1609,7 +1619,17 @@
     });
 
     el("fallbackFileInput").addEventListener("change", (e) => handleFilePicked(e.target.files[0]));
-    el("quickFileInput").addEventListener("change", (e) => handleFilePicked(e.target.files[0]));
+    el("previewMuteBtn").addEventListener("click", () => {
+      const p = el("previewVideo");
+      p.muted = !p.muted;
+      el("previewMuteBtn").textContent = p.muted ? "🔇 Ton an" : "🔊 Ton aus";
+      p.play().catch(() => {});
+    });
+    el("previewVideo").addEventListener("click", () => {
+      const p = el("previewVideo");
+      if (p.paused) p.play().catch(() => {});
+      else p.pause();
+    });
 
     if (!state.token) {
       showAuthScreen();

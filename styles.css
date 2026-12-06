@@ -800,6 +800,24 @@ html, body {
   cursor: pointer;
 }
 
+.control-spacer {
+  width: 46px;
+  height: 46px;
+}
+
+.preview-mute-btn {
+  position: absolute;
+  top: 56px;
+  right: 14px;
+  z-index: 9;
+  padding: 7px 12px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .ios-shutter {
   position: relative;
   width: 84px;
