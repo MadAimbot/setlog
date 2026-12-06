@@ -204,6 +204,13 @@
 
   const el = (id) => document.getElementById(id);
 
+  function getActiveWindows() {
+    if (state.activeGroupMeta && Array.isArray(state.activeGroupMeta.windows) && state.activeGroupMeta.windows.length === 3) {
+      return state.activeGroupMeta.windows;
+    }
+    return CLOUD.windows;
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -603,16 +610,34 @@
         })
         .join("");
 
+      const roomRows = groups
+        .map((g) => {
+          const ws = Array.isArray(g.windows) && g.windows.length === 3 ? g.windows : CLOUD.windows;
+          const summary = ws.map((w) => `${String(w.start_hour).padStart(2, "0")}–${String(w.end_hour).padStart(2, "0")}`).join(" · ");
+          return `
+          <div class="list-row">
+            <div>
+              <strong>${escapeHtml(g.name)}</strong>
+              <span class="cinema-meta">${summary} Uhr · ${g.member_count} Mitglieder</span>
+            </div>
+            <button class="mini-pill-btn accent pressable" data-times-id="${g.id}" type="button">Zeiten</button>
+          </div>`;
+        })
+        .join("");
+
       openSheet(
         `
         <span class="micro-label">ADMIN-ZENTRALE</span>
         <h2 class="sheet-title">Räume & Accounts</h2>
-        <p class="body-secondary">Lege neue Accounts an, teile Räume zu oder stell vergessene Codes neu aus.</p>
+        <p class="body-secondary">Verwalte Räume, Upload-Zeiten, Accounts und vergessene Zugangs-Codes.</p>
 
         <div class="sheet-stack" style="margin-top:12px;margin-bottom:14px">
           <button id="admNewAccBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">+ Neuen Freund anlegen</button>
           <button id="admNewRoomBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">+ Neuen Raum erstellen</button>
         </div>
+
+        <span class="field-caption">RÄUME & UPLOAD-ZEITEN (${groups.length})</span>
+        <div class="ios-grouped-list" style="margin-bottom:14px">${roomRows}</div>
 
         <span class="field-caption">ALLE ACCOUNTS (${accounts.length})</span>
         <div class="ios-grouped-list">${accRows}</div>
@@ -620,6 +645,13 @@
         () => {
           el("admNewAccBtn").addEventListener("click", () => openAdminCreateAccountSheet(groups));
           el("admNewRoomBtn").addEventListener("click", openCreateGroupSheet);
+
+          el("sheetContent")
+            .querySelectorAll("[data-times-id]")
+            .forEach((btn) => {
+              const grp = groups.find((x) => x.id === btn.dataset.timesId);
+              btn.addEventListener("click", () => openAdminEditWindowsSheet(grp));
+            });
 
           el("sheetContent")
             .querySelectorAll("[data-assign-id]")
@@ -651,6 +683,74 @@
       closeSheet();
       showToast(e.message, 3600);
     }
+  }
+
+  function openAdminEditWindowsSheet(grp) {
+    const ws = Array.isArray(grp.windows) && grp.windows.length === 3 ? grp.windows : CLOUD.windows;
+    const hourOptions = (selected, minH, maxH) => {
+      let out = "";
+      for (let h = minH; h <= maxH; h++) {
+        out += `<option value="${h}" ${h === Number(selected) ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`;
+      }
+      return out;
+    };
+
+    const rowsHtml = ws
+      .map(
+        (w, i) => `
+      <div class="list-row">
+        <strong class="row-hour">${escapeHtml(w.label)}</strong>
+        <div class="time-pick-pair">
+          <select id="winStart_${i}" class="ios-time-select" aria-label="${escapeHtml(w.label)} Start">${hourOptions(w.start_hour, 0, 23)}</select>
+          <span class="cinema-meta">–</span>
+          <select id="winEnd_${i}" class="ios-time-select" aria-label="${escapeHtml(w.label)} Ende">${hourOptions(w.end_hour, 1, 24)}</select>
+        </div>
+      </div>`
+      )
+      .join("");
+
+    openSheet(
+      `
+      <span class="micro-label">UPLOAD-ZEITEN</span>
+      <h2 class="sheet-title">${escapeHtml(grp.name)}</h2>
+      <p class="body-secondary">Stelle ein, wann in diesem Raum Clips hochgeladen werden können (wirkt sofort auf allen Handys).</p>
+      <div class="ios-grouped-list" style="margin-top:14px">${rowsHtml}</div>
+      <p id="winEditErr" class="form-error hidden"></p>
+      <div class="sheet-stack">
+        <button id="saveWinBtn" class="apple-btn apple-btn-yellow pressable full-width" type="button">Zeiten speichern</button>
+        <button id="backWinBtn" class="apple-btn apple-btn-glass pressable full-width" type="button">Zurück</button>
+      </div>
+    `,
+      () => {
+        el("backWinBtn").addEventListener("click", openAdminPanelSheet);
+        el("saveWinBtn").addEventListener("click", async () => {
+          const err = el("winEditErr");
+          err.classList.add("hidden");
+          const payload = ws.map((w, i) => ({
+            id: w.id,
+            label: w.label,
+            start_hour: Number(el(`winStart_${i}`).value),
+            end_hour: Number(el(`winEnd_${i}`).value),
+          }));
+
+          try {
+            await sbRpc("admin_update_group_windows", {
+              p_token: state.token,
+              p_group_id: grp.id,
+              p_windows: payload,
+            });
+            showToast(`Zeiten für „${grp.name}“ gespeichert ✓`);
+            openAdminPanelSheet();
+            if (grp.id === state.activeGroupId) {
+              await refreshGroupState();
+            }
+          } catch (e) {
+            err.textContent = e.message;
+            err.classList.remove("hidden");
+          }
+        });
+      }
+    );
   }
 
   function openAdminCreateAccountSheet(groups) {
@@ -1122,7 +1222,7 @@
 
   async function uploadCurrentClip() {
     if (!state.recordedBlob || !state.activeGroupId) return;
-    const winInfo = computeWindowInfo(CLOUD.windows);
+    const winInfo = computeWindowInfo(getActiveWindows());
     if (!winInfo.is_open || !winInfo.window_id) {
       showToast(`Gerade ist Pause. Nächster Slot: ${winInfo.next_window_label}`);
       return;
@@ -1201,19 +1301,20 @@
 
   async function refreshGroupState() {
     if (!state.token || !state.activeGroupId) return;
-    const win = computeWindowInfo(CLOUD.windows);
-    state.activeWindow = win;
-    const dateVal = el("logDateInput").value || win.logical_date;
+    const initialWin = computeWindowInfo(getActiveWindows());
+    const dateVal = el("logDateInput").value || initialWin.logical_date;
 
     try {
       const data = await sbRpc("group_get_state", {
         p_token: state.token,
         p_group_id: state.activeGroupId,
         p_day: dateVal,
-        p_today: win.logical_date,
+        p_today: initialWin.logical_date,
       });
 
       state.activeGroupMeta = data.group;
+      const win = computeWindowInfo(getActiveWindows());
+      state.activeWindow = win;
       el("activeGroupName").textContent = data.group.name;
       renderGroupUI(data, win, dateVal);
     } catch (e) {
@@ -1274,7 +1375,7 @@
     timeline.innerHTML = "";
     let totalClips = 0;
 
-    CLOUD.windows.forEach((w) => {
+    getActiveWindows().forEach((w) => {
       const entries = slots[w.id] || [];
       totalClips += entries.length;
       const isCurrent = win.is_open && win.window_id === w.id && dateVal === win.logical_date;

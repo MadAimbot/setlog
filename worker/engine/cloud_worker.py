@@ -222,15 +222,24 @@ def run_daily_auto_cut(force: bool = False) -> None:
         for r in rows:
             by_win_counts[r["window_id"]] = by_win_counts.get(r["window_id"], 0) + 1
 
+        # Individuelle Zeiten dieses Raums aus Supabase übernehmen
+        win_end_map = dict(WINDOW_END_HOUR)
+        g_wins = rows[0].get("group_windows")
+        if isinstance(g_wins, list):
+            for w in g_wins:
+                if isinstance(w, dict) and w.get("id") and w.get("end_hour") is not None:
+                    win_end_map[w["id"]] = int(w["end_hour"])
+        evening_end = win_end_map.get("evening", 23)
+
         # Trigger 1: ALLE Mitglieder eines Raums haben in einem Fenster gepostet!
         all_uploaded_in_any_window = any(cnt >= member_count for cnt in by_win_counts.values())
-        # Trigger 2: Ein Fenster mit Clips ist abgelaufen (15/19/23 Uhr) oder Tag liegt in der Vergangenheit!
-        any_window_closed = (day < today_str) or any(cur_hour >= WINDOW_END_HOUR.get(w, 23) for w in by_win_counts)
+        # Trigger 2: Ein Fenster mit Clips ist abgelaufen oder Tag liegt in der Vergangenheit!
+        any_window_closed = (day < today_str) or any(cur_hour >= win_end_map.get(w, 23) for w in by_win_counts)
 
         # Wann ist der Tag komplett abgeschlossen (Rohclips können aus Supabase gelöscht werden)?
         day_is_complete = (
             day < today_str
-            or cur_hour >= 23
+            or cur_hour >= evening_end
             or by_win_counts.get("evening", 0) >= member_count
         )
 
