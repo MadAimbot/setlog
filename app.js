@@ -1268,16 +1268,20 @@
         p_ext: state.recordedExt,
       });
 
+      const cleanMime = (state.recordedBlob.type || "video/mp4").split(";")[0].trim() || "video/mp4";
       const upRes = await fetch(`${baseUrl}/storage/v1/object/${CLOUD.bucket}/${objectPath}`, {
         method: "POST",
         headers: sbHeaders({
-          "Content-Type": state.recordedBlob.type || "video/mp4",
+          "Content-Type": cleanMime,
           "x-upsert": "false",
         }),
         body: state.recordedBlob,
       });
 
-      if (!upRes.ok) throw new Error("Video-Upload fehlgeschlagen.");
+      if (!upRes.ok) {
+        const upErr = await upRes.text().catch(() => "");
+        throw new Error(`Upload fehlgeschlagen (${upRes.status}): ${upErr.slice(0, 100)}`);
+      }
 
       showToast(`${winInfo.window_label} im Kasten ✓`);
       exitReviewState();
