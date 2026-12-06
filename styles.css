@@ -1118,18 +1118,31 @@ html, body {
   width: 100%;
   max-width: 480px;
   max-height: 86dvh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 32px 32px 0 0;
-  padding: 8px 20px calc(var(--safe-bottom) + 24px);
+  padding: 6px 20px 0;
   will-change: transform;
-  touch-action: none;
 }
 
 .sheet-grabber-zone {
-  padding: 8px 0 14px;
+  padding: 10px 0 16px;
   display: flex;
   justify-content: center;
   cursor: grab;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+#sheetContent {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--safe-bottom) + 28px);
 }
 
 .sheet-grabber {

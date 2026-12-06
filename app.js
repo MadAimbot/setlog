@@ -252,6 +252,7 @@
    * ========================================================================= */
   function setupSheetPhysics() {
     const sheet = el("dynamicSheet");
+    const grabber = sheet.querySelector(".sheet-grabber-zone");
     const backdrop = el("sheetBackdrop");
     let dragging = false;
     let grabOffsetY = 0;
@@ -265,15 +266,15 @@
       if (e.target === backdrop) closeSheet();
     });
 
-    sheet.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("input, button, label, select")) return;
+    // Nur die obere Griff-Leiste zieht das Sheet – der Inhalt darunter scrollt nativ auf iOS!
+    grabber.addEventListener("pointerdown", (e) => {
       dragging = true;
-      sheet.setPointerCapture(e.pointerId);
+      grabber.setPointerCapture(e.pointerId);
       grabOffsetY = e.clientY - state.sheetSpring.value;
       history = [{ y: e.clientY, t: performance.now() }];
     });
 
-    sheet.addEventListener("pointermove", (e) => {
+    grabber.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const rawDelta = e.clientY - grabOffsetY;
       const damped = rawDelta < 0 ? -rubberband(-rawDelta, 220, 0.45) : rawDelta;
@@ -304,8 +305,8 @@
       }
     };
 
-    sheet.addEventListener("pointerup", endDrag);
-    sheet.addEventListener("pointercancel", endDrag);
+    grabber.addEventListener("pointerup", endDrag);
+    grabber.addEventListener("pointercancel", endDrag);
   }
 
   function openSheet(html, onMounted) {
