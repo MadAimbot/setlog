@@ -12,6 +12,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -592,7 +593,8 @@ def render_daily_movie(
         "rendered_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
     out_mp4.with_suffix(".json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[OK] Tagesfilm ({group_name}): {out_mp4} ({len(by_win)} Slots, {total_clips} {clip_word})")
+    if os.environ.get("SETLOG_QUIET_LOGS") != "1":
+        print(f"[OK] Tagesfilm ({group_name}): {out_mp4} ({len(by_win)} Slots, {total_clips} {clip_word})")
     return out_mp4
 
 
@@ -695,7 +697,8 @@ def render_yearly_movie(
         "rendered_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
     out_mp4.with_suffix(".json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[OK] Jahresfilm ({group_name}): {out_mp4} ({len(sorted_days)} Tage)")
+    if os.environ.get("SETLOG_QUIET_LOGS") != "1":
+        print(f"[OK] Jahresfilm ({group_name}): {out_mp4} ({len(sorted_days)} Tage)")
     return out_mp4
 
 

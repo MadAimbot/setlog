@@ -2,9 +2,9 @@ name: Setlog Auto-Cut
 
 on:
   schedule:
-    # Prüft alle 15 Minuten: schneidet sofort, wenn alle gepostet haben oder ein Fenster (15/19/23 Uhr) endet
-    - cron: "*/15 * * * *"
-    # Am 31. Dezember um 23:30 Uhr MEZ (22:30 UTC) automatisch den Jahresfilm für jeden Raum schneiden
+    # Krumme Minuten (7, 22, 37, 52) vermeiden den GitHub-Stau zur vollen/halben Stunde
+    - cron: "7,22,37,52 * * * *"
+    # Am 31. Dezember um 23:30 Uhr MEZ (22:30 UTC) automatisch den Jahresfilm schneiden
     - cron: "30 22 31 12 *"
   workflow_dispatch:
     inputs:
@@ -41,6 +41,7 @@ jobs:
 
       - name: Run Setlog Auto-Cut Worker
         env:
+          SETLOG_QUIET_LOGS: "1"
           SETLOG_SUPABASE_URL: "https://rzmmzsrabwoejaxmwvtl.supabase.co"
           SETLOG_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6bW16c3JhYndvZWpheG13dnRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODk2MDksImV4cCI6MjExMjA2NTYwOX0.VGjus-aa3yVP4kKpcXBywdsv0suzQifg-VEQ7sgLDOw"
           SETLOG_SYNC_SECRET: ${{ secrets.SETLOG_SYNC_SECRET }}

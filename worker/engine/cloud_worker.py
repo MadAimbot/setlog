@@ -33,6 +33,12 @@ from stitcher import (
 
 BERLIN = ZoneInfo("Europe/Berlin")
 WINDOW_END_HOUR = {"midday": 15, "afternoon": 19, "evening": 23}
+QUIET = os.environ.get("SETLOG_QUIET_LOGS") == "1"
+
+
+def log(msg: str) -> None:
+    if not QUIET:
+        print(msg)
 
 
 def sb_call(url: str, anon_key: str, method: str = "GET", data: bytes | None = None, headers: dict | None = None) -> bytes:
@@ -127,7 +133,7 @@ def publish_movie_file(
             "p_meta": meta,
         },
     )
-    print(f"  ↑ {kind.upper()}-Film online ({meta.get('group_name', group_id)} · {target_key}): {size_mb} MB")
+    log(f"  ↑ {kind.upper()}-Film online ({meta.get('group_name', group_id)} · {target_key}): {size_mb} MB")
 
 
 def upload_daily_highlight(
@@ -188,7 +194,7 @@ def upload_daily_highlight(
             "admin_finalize_highlight",
             {"p_sync_secret": sync_secret, "p_group_id": group_id, "p_day": day},
         )
-        print(f"  ★ Jahres-Highlight gesichert ({day}, {round(hl_mp4.stat().st_size / 1024)} KB)")
+        log(f"  ★ Jahres-Highlight gesichert ({day}, {round(hl_mp4.stat().st_size / 1024)} KB)")
 
 
 def run_daily_auto_cut(force: bool = False) -> None:
@@ -198,7 +204,7 @@ def run_daily_auto_cut(force: bool = False) -> None:
     cur_hour = now_berlin.hour
 
     pending = sb_rpc(base_url, anon_key, "admin_get_pending_clips_v2", {"p_sync_secret": sync_secret}) or []
-    print(f"[Auto-Cut {now_berlin.strftime('%H:%M')} Berlin] {len(pending)} unarchivierte Clips gefunden.")
+    log(f"[Auto-Cut {now_berlin.strftime('%H:%M')} Berlin] {len(pending)} unarchivierte Clips gefunden.")
     if not pending:
         return
 
@@ -230,10 +236,10 @@ def run_daily_auto_cut(force: bool = False) -> None:
 
         if not force and not (has_new_clips and (all_uploaded_in_any_window or any_window_closed)):
             if not (day_is_complete and not has_new_clips):
-                print(f"  · [{gname} {day}] Warte noch ({len(rows)} Clips, {member_count} Mitglieder).")
+                log(f"  · [{gname} {day}] Warte noch ({len(rows)} Clips, {member_count} Mitglieder).")
                 continue
 
-        print(f"  ▶ [{gname} {day}] Starte Schnitt ({len(rows)} Clips, all_done={all_uploaded_in_any_window}, closed={any_window_closed})")
+        log(f"  ▶ [{gname} {day}] Starte Schnitt ({len(rows)} Clips, all_done={all_uploaded_in_any_window}, closed={any_window_closed})")
         colors: dict[str, str] = {}
         for row in rows:
             sp = row["storage_path"]
@@ -269,16 +275,16 @@ def run_daily_auto_cut(force: bool = False) -> None:
                         anon_key,
                         method="DELETE",
                     )
-                except Exception as exc:
-                    print(f"    [Hinweis Cleanup] {exc}")
+                except Exception:
+                    log("    [Hinweis Cleanup]")
                 sb_rpc(base_url, anon_key, "admin_finish_cleanup", {"p_sync_secret": sync_secret, "p_clip_id": cid})
-            print(f"  ✓ [{gname} {day}] {len(rows)} Rohclips aus Supabase aufgeräumt.")
+            log(f"  ✓ [{gname} {day}] {len(rows)} Rohclips aus Supabase aufgeräumt.")
 
 
 def run_yearly_cloud_cut(year_str: str) -> None:
     base_url, anon_key, sync_secret, bucket = load_credentials()
     highlights = sb_rpc(base_url, anon_key, "admin_list_highlights", {"p_sync_secret": sync_secret, "p_year": year_str}) or []
-    print(f"[Yearly Recap {year_str}] {len(highlights)} Tages-Highlights in Supabase gefunden.")
+    log(f"[Yearly Recap {year_str}] {len(highlights)} Tages-Highlights in Supabase gefunden.")
     if not highlights:
         return
 
@@ -331,6 +337,8 @@ def main() -> None:
     run_daily_auto_cut(force=args.force)
     if args.yearly:
         run_yearly_cloud_cut(args.year)
+    if QUIET:
+        print("Setlog Auto-Cut: Prüfung abgeschlossen.")
 
 
 if __name__ == "__main__":
